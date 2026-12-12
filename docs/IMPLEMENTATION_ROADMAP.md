@@ -128,10 +128,13 @@ Plan: `drafts/plans/121226_02_done/` (renamed on completion).
       (NVIDIA inkling-2-mini, 516 calls, 1,006,725 in / 499,363 out tokens, $0.00 free endpoint)
 - [x] Solution README inside `code/`: setup + reproduce commands +
       comparison/evaluator explanation + nondeterminism notes
-- [ ] Package `code.zip` from staged `code/` (no venvs/secrets/dataset);
-      extract to a clean dir and rerun the documented command
-- [ ] Export OpenCode session(s) → `agent-trace.zip`; build
+- [x] Package `code.zip` from staged `code/` (no venvs/secrets/dataset;
+      500 scored traces included); extract to a clean dir and rerun the
+      documented sample commands (pass; evaluator correctly reports
+      MISSING ARTIFACT output.csv when the separate CSV is absent)
+- [x] Export OpenCode session(s) → `agent-trace.zip`; build
       `chat_transcript.zip` = `log.txt` + `agent-trace.zip`; verify listings
+      (export is a packaging-time snapshot; the live session continues after)
 - [ ] Upload (manual browser XOR Orchestrate MCP — same 3 files), then
       complete the 30-min AI interview (camera on)
 
