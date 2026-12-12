@@ -70,6 +70,18 @@ Do not convert missing evidence into PASS. Missing evidence must remain an expli
 
 ---
 
+## Deterministic domain verifier (project pattern, PLANNED gate)
+
+Beyond generic gates, this repo needs a domain verifier over the contest
+invariants (FEATURE_MAP.md): schema/coverage, budget reconciliation,
+eligibility + both cap layers, `as_of` statuses, operator-aware secondary
+check, citation existence — recomputed from `dataset/` + `output.csv`.
+Missing artifacts report `MISSING ARTIFACT` / `INCOMPLETE` (exit 2-style),
+never a silent PASS; failures exit non-zero and block packaging.
+It lands as a `domain-behavior` gate in `kit.config.json` in Phase 4,
+next to the evaluator entry point. Do not add the gate before the script
+exists — a gate that cannot run is fake coverage.
+
 ## Do not
 
 - Do not edit tests/answer keys to force green.

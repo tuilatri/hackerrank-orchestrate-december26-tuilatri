@@ -38,8 +38,12 @@ Runtime answer routing belongs to the application's existing router. Do not crea
 
 Point each role to the project role cards in `.claude/agents/`:
 
+- `orchestrator.md` — cross-role coordination, plan/task status, gate sequencing, final synthesis
 - `be-engineer.md` — agent/metric-engine code in `code/`
-- `db-engineer.md` — SQLite evidence tools and joins over `dataset/*.sqlite`
+- `evidence-engineer.md` — read-only evidence loaders, join paths, `as_of` cutoff semantics over `dataset/*.sqlite`
+- `db-engineer.md` — SQLite schema/joins integrity (dataset schemas themselves are never migrated)
+- `evaluator-engineer.md` — `code/evaluation/**`: deterministic checks, sample regression, usage accounting
+- `gardener.md` — maintenance scans (correct-reflect/metric-evidence/doc-truth drift), no feature work
 - `qa-reviewer.md` — read-only whole-run review (evaluator findings, sample regression)
 - `test-writer.md` — evaluator checks and regression fixtures
 - `doc-writer.md` — `docs/ai-context/*`, solution README, roadmap upkeep

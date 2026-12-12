@@ -25,7 +25,8 @@
     "agentsConfig": "docs/agents"
   },
   "skillPaths": [
-    ".claude/skills"
+    ".claude/skills",
+    ".opencode/skills"
   ],
   "claims": [
     {
@@ -44,13 +45,17 @@
       "id": "doc-truth",
       "cmd": "node",
       "args": ["scripts/doc-truth.mjs"],
-      "cwd": "."
+      "cwd": ".",
+      "tags": ["docs"],
+      "env": { "PYTHONUTF8": "1" }
     },
     {
       "id": "python-compile",
       "cmd": "python",
       "args": ["-m", "py_compile", "code/main.py", "code/evaluation/main.py"],
-      "cwd": "."
+      "cwd": ".",
+      "tags": ["code"],
+      "env": { "PYTHONUTF8": "1" }
     }
   ]
 }

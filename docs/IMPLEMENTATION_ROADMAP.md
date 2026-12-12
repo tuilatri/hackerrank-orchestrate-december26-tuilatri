@@ -41,6 +41,15 @@ Last updated: 2026-12-12
 - [x] Append project-specific rules to `AGENTS.md`; fill `.claude/agents/`
       markers/scopes for this repo (FE/mobile = N/A, not staffed)
 - [x] `node scripts/verify.mjs` green (see §Verification log)
+- [x] Import upgraded workflow/agent patterns (adapted): `verify.mjs`
+      `--fast` warning + cross-platform cmd resolve, `pytest` skill,
+      `opencode.json`, `CLAUDE.md` bootstrap, `.agent/rules/` router +
+      `.agent/workflows/` (plan/orchestrate/debug/test/status), roles
+      `orchestrator`/`gardener`/`evidence-engineer`/`evaluator-engineer`,
+      AGENTS workflow-upgrades section (Activation Report, hierarchical
+      plan, QA sign-off + status sync, Doc Trigger), BEHAVIORAL §4–5,
+      VERIFICATION_HARNESS domain-verifier pattern, hard-constraints doc
+- [x] Verify submission deadline (2026-12-13 19:30 VN) — see Open decisions #3
 
 ## Phase 1 — Evidence tools + metric engine ⬜
 
@@ -121,9 +130,13 @@ Goal: deterministic core that can reproduce sample case_01 by hand-check.
 2. **First commit** — repo has no commits yet. Owner word required
    (AGENTS.md Workflow Contract #3); suggested split: contest starter as-is,
    then harness/config, then code phases.
-3. **Submission deadline** — not verified from repo files; confirm on the
-   HackerRank challenge page / MCP context before packaging. (Results
-   announced 2026-12-15 per the challenge page link the owner supplied.)
+3. **Submission deadline** — VERIFIED 2026-12-12 against HackerRank's official
+   Orchestrate help article: challenge ends **2026-12-13 12:30 UTC
+   (= 19:30 on 2026-12-13, Vietnam time)**; AI interview closes 13:30 UTC
+   (= 20:30 VN) the same day. Owner's own check ("tối mai") matches. Results
+   2026-12-15. Scoring weights (help article): code ZIP 30% · output 30% ·
+   AI interview 30% · chat transcript 10%. Packaging must finish with buffer
+   before 19:30 VN on 2026-12-13 — plan to submit/interview early.
 
 ## Verification log
 
@@ -133,3 +146,7 @@ Goal: deterministic core that can reproduce sample case_01 by hand-check.
   present in 7/37, secondary confirmed 206 / pending 64.
 - 2026-12-12: `node scripts/verify.mjs` — see final report in `log.txt`
   turn entry (doc-truth + python-compile gates).
+- 2026-12-12: deadline verified (official HackerRank help article):
+  challenge ends 2026-12-13 12:30 UTC = 19:30 VN; interview closes 20:30 VN.
+- 2026-12-12: first commit `4397e4a` pushed to `origin/main`
+  (688 files, harness Phase 0); working tree clean after push.

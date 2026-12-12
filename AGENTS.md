@@ -109,3 +109,48 @@ where they conflict with this section.
 10. **Commits/pushes** only with the owner's explicit word in that turn
     (Workflow Contract #3). Chat with the owner in Vietnamese; technical
     artifacts (code, prompts, reports) in English.
+
+## Workflow upgrades (imported pattern, adapted 2026-12-12)
+
+Source pattern: the owner's upgraded agent set (`.agent/rules/` router +
+`.claude/` roles/skills + `CLAUDE.md` bootstrap), adapted to this repo —
+domain facts, GitNexus blocks, and other-project paths were NOT imported.
+Detail lives in `.agent/rules/AUTO_AGENT_LOADING.md` + `.agent/workflows/`
+(plan/orchestrate/debug/test/status) + `CLAUDE.md`.
+
+1. **Pre-Task Checklist (before any code):** (1) re-read this file;
+   (2) load Doc Trigger doc(s) + `KNOWN_TRAPS.md` before bug fixes;
+   (3) load routed skills from `.claude/skills/` (AUTO_AGENT_LOADING table);
+   (4) non-trivial task → hierarchical plan in
+   `drafts/plans/<MMDDYY>_<n>_<status>/` (`implementation_plan.md` +
+   `task.md`, immutable IDs), then STOP for owner approval.
+2. **Activation Report (non-trivial tasks only):** one short block before
+   implementation — Rules / Agent / Skills / Workflow / Artifacts. Never
+   claim a resource not actually consulted. Questions, read-only
+   inspections, and pure reports are exempt.
+3. **Hierarchical plan format:** `1. [Area] → 1.1. [Sub-task] — file +
+   verification`. Plan angles: evidence/data, metric/solver correctness,
+   evaluator/packaging; name ≥3 blindspots with mitigations in the plan.
+4. **QA sign-off + status sync:** before calling a milestone done, run
+   `qa-reviewer` over the artifacts (evidence, not judgment); tick `task.md`
+   `[x]` per finished subtask and RENAME the plan folder `_draft` → `_done`
+   (or `_cancelled` with reason). State lives in the filename.
+5. **Doc Trigger (read before / update after):**
+
+   | Task touches | Read before | Update after |
+   |---|---|---|
+   | `code/` evidence loaders, joins, cutoff | ARCHITECTURE.md + API_MAP.md | same docs if joins/fields change |
+   | `code/` metric engine / solver | ARCHITECTURE.md + FEATURE_MAP.md | FEATURE_MAP.md if an invariant changes |
+   | `code/evaluation/**` | EVALUATION_GUIDE.md + VERIFICATION_HARNESS.md | EVALUATION_GUIDE.md |
+   | Tests / regression | TESTING_GUIDE.md §1 | TESTING_GUIDE.md §1 (measured counts) |
+   | Debug / repeated bug | KNOWN_TRAPS.md | KNOWN_TRAPS.md + CORRECT_REFLECT_LOOP.md |
+   | Metrics / reports / numbers | EXPLAIN_THE_NUMBER.md | EXPLAIN_THE_NUMBER.md |
+   | Skill/prompt/workflow change to be measured | SKILL_EVAL.md | SKILL_EVAL.md |
+   | Any | docs/ai-context/README.md | README.md if its summary goes stale |
+
+6. **Declared context:** the first line of a substantive answer states
+   `Đã đọc: <context files actually loaded>` — loading becomes checkable.
+7. **Skills provenance:** adding a skill = row in `SKILL-SOURCES.md` FIRST,
+   then drop the folder into `.claude/skills/` (or `-disabled/`), then verify.
+8. **Push/PR/merge ≠ commit permission** (same as rule 10 above — repeated
+   here because this is the most-violated rule in practice).

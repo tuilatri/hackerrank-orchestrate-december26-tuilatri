@@ -18,16 +18,21 @@ verify gate checks the shipped skill count against it.
 
 | Group | Count | Source | License | Layer | Triage |
 |---|---|---|---|---|---|
-| *(group 1 — e.g. bundled kit set shipped at init)* | MEASURE | MEASURE | MEASURE | local | ACTIVE |
-| *(group 2)* | MEASURE | MEASURE | MEASURE | local | ACTIVE/DISABLED |
+| Bundled kit set (engineering-kit v0.6.0 template, adopted 2026-12-12) | 96 | `engineering-kit` template `.claude/skills/` | MIT (kit repo) | local | ACTIVE (see BEHAVIORAL_GUIDELINES §6 do-not-load list) |
+| Generic pytest skill (imported 2026-12-12 from the owner's upgraded agent set) | 1 | owner's upgraded kit set, `.claude/skills/pytest` | (owner's repo) | local | ACTIVE |
 
-Active total: MEASURE · pool: MEASURE — keep these numbers true whenever you triage
-(move/delete skills); this manifest is the audit record. Optionally pin the dirs you
-care about with `doc-truth` claims (`exists:<skill-dir>`) in `kit.config.json`.
+Active total: 97 · pool: 13 — measured 2026-12-12 via directory counts under
+`.claude/skills/` and `.claude/skills-disabled/`. Keep these numbers true
+whenever you triage (move/delete skills); this manifest is the audit record.
+Optionally pin the dirs you care about with `doc-truth` claims
+(`exists:<skill-dir>`) in `kit.config.json`.
 
 ### Group members
 
-- *(list the member skill dirs per group — this is what makes the manifest auditable)*
+- Bundled kit set: the 96 skill dirs shipped by the v0.6.0 template
+  (api-patterns … writing-plans; full list = `ls .claude/skills/`).
+- Imported generic: `pytest` (fixtures/parametrize/organization best
+  practices; no project-domain content).
 
 ## Refresh / add skills
 

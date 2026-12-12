@@ -1,9 +1,8 @@
 name: verify
 
-# Generic bootstrap for adopting projects: runs the shipped verify gates on
-# push/PR. With a fresh kit.config.json (0 gates) this exits 0 with a warning —
-# add project gates (tests, build, doc-truth, skill integrity) in kit.config.json
-# and install their dependencies before relying on this workflow.
+# Runs the shipped verify gates on push/PR to main. Gates use the repo's
+# kit.config.json (doc-truth + python-compile today); Python deps are stdlib
+# only, so setup-python with no installs is enough until Phase 1 adds code.
 on:
   push:
     branches: [main]
@@ -18,5 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Run all verify gates
         run: node scripts/verify.mjs
