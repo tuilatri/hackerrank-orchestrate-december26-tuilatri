@@ -16,13 +16,13 @@
 | `code/agent_layer.py` | 429 | Phase 3: evidence packet (briefs/AB/ads/segments), NVIDIA LLM client (env config, budget guard, usage accounting), narrative verifier + normalization, net-unit extraction, sanitized traces. |
 | `code/writer.py` | 41 | CSV writer: exact header, LF, UTF-8, compact single-line JSON cells. |
 
-## evaluator — Python 3 stdlib · 0 lines
+## evaluator — Python 3 stdlib · 301 lines
 
-### `code/evaluation/main.py` — 0 lines
+### `code/evaluation/main.py` — 301 lines
 
 | File | Lines | Role |
 |---|---:|---|
-| `code/evaluation/main.py` | 0 | PLANNED: runs evaluator checks, writes `evaluation/evaluation.md` + `evaluation/usage_report.md`. Empty placeholder today. |
+| `code/evaluation/main.py` | 301 | Phase 4 done: deterministic evaluator over output.csv (recompute + caps + evidence + traces), writes `evaluation/evaluation.md` (500 verdicts, 500/500 PASS) + `evaluation/usage_report.md`. |
 
 ## Repo layout (not counted by doc-truth)
 

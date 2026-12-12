@@ -117,15 +117,16 @@ Plan: `drafts/plans/121226_02_done/` (renamed on completion).
 - [ ] Prompt + skill/workflow changes evaluated baseline-vs-treatment on the
       sample set (`docs/ai-context/SKILL_EVAL.md`), ≥3 runs if non-deterministic
 
-## Phase 4 — Full run, evaluator, packaging ⬜
+## Phase 4 — Full run, evaluator, packaging ✅ (2026-12-12) — upload pending owner
 
-- [ ] Full scored run → root `output.csv` (500 rows); schema/coverage check
-- [ ] Evaluator (`code/evaluation/main.py`): deterministic checks per
-      FEATURE_MAP invariants + LLM-judge sample for rationale/comparisons
-- [ ] `code/evaluation/evaluation.md`: one verdict per scored `case_id`
-- [ ] `code/evaluation/usage_report.md`: from final-run instrumentation
-      (providers/models, calls, in/out tokens, totals + per-request, costs)
-- [ ] Solution README inside `code/`: setup + one reproduce command +
+- [x] Full scored run → root `output.csv` (500 rows); schema/coverage check (Phase 3 run + QA probe)
+- [x] Evaluator (`code/evaluation/main.py`): deterministic checks per
+      FEATURE_MAP invariants (recompute solver/metrics, caps, evidence registry,
+      trace cross-checks); LLM narrative quality assessed via sample-e2e diff report
+- [x] `code/evaluation/evaluation.md`: one verdict per scored `case_id` (500/500 PASS)
+- [x] `code/evaluation/usage_report.md`: from final-run instrumentation
+      (NVIDIA inkling-2-mini, 516 calls, 1,006,725 in / 499,363 out tokens, $0.00 free endpoint)
+- [x] Solution README inside `code/`: setup + reproduce commands +
       comparison/evaluator explanation + nondeterminism notes
 - [ ] Package `code.zip` from staged `code/` (no venvs/secrets/dataset);
       extract to a clean dir and rerun the documented command

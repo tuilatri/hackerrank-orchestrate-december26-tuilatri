@@ -80,6 +80,14 @@
       "cwd": ".",
       "tags": ["eval"],
       "env": { "PYTHONUTF8": "1" }
+    },
+    {
+      "id": "evaluator",
+      "cmd": "python",
+      "args": ["code/evaluation/main.py"],
+      "cwd": ".",
+      "tags": ["eval", "slow"],
+      "env": { "PYTHONUTF8": "1" }
     }
   ]
 }

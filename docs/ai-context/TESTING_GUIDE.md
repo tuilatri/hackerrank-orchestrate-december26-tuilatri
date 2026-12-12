@@ -10,7 +10,7 @@
 | Non-empty lines in `code/main.py` | 588 | Python `splitlines()` over the file (Phase 1+2 core + Phase 3 CLI) |
 | Non-empty lines in `code/agent_layer.py` | 429 | same measurement (Phase 3 packet/LLM/verifier) |
 | Non-empty lines in `code/writer.py` | 41 | same measurement (CSV writer) |
-| Non-empty lines in `code/evaluation/main.py` | 0 | same measurement |
+| Non-empty lines in `code/evaluation/main.py` | 301 | same measurement (Phase 4 evaluator) |
 | Scored requests in `dataset/marketing_requests.csv` | 500 | CSV row count (minus header) |
 | Sample requests with worked outputs | 37 | `sample_marketing_requests.csv` / `sample_output.csv` row counts |
 | Campaign briefs | 30 | files under `dataset/campaign_briefs/` |
