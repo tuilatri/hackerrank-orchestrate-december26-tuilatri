@@ -1,0 +1,135 @@
+# Implementation Roadmap — HackerRank Orchestrate Dec-26
+
+> Tracking file for the build. Tick `[x]` as phases land; add dated notes for
+> decisions and blockers instead of rewriting history. Owner chat: Vietnamese;
+> code/prompts/reports: English. Contest contract: `problem_statement.md` +
+> `SUBMISSION.md` + `dataset/output_json.md` (authoritative over this file).
+
+Last updated: 2026-12-12
+
+## Status snapshot (measured 2026-12-12)
+
+- Repo: `main` branch, no commits yet; starter files untracked.
+- `code/main.py` = 0 lines, `code/evaluation/main.py` = 0 lines (placeholders).
+- Dataset complete: 500 scored requests, 37 samples with worked outputs,
+  30 briefs, 88 media files, 8 SQLite DBs (row counts in
+  `docs/ai-context/ARCHITECTURE.md` §3).
+- Dev harness adopted from `engineering-kit` v0.6.0 (`--adopt`, 547 files):
+  `docs/ai-context/*` configured for this project, `kit.config.json` set with
+  `doc-truth` + `python-compile` gates, `.gitignore` covers `drafts/` and all
+  submission artifacts, `AGENTS.md` carries the kit Workflow Contract plus
+  "Project rules — Orchestrate Dec-26" §10.
+- `log.txt` created per `AGENTS.md` (session start + turn entries).
+- No agent/evaluator code exists yet — every "PLANNED" command below will
+  fail or no-op until its phase lands. Do not report them as passing.
+
+## Phase 0 — Setup & harness ✅ (2026-12-12)
+
+- [x] Read contest contract (`problem_statement.md`, `SUBMISSION.md`,
+      `agent_trace_instructions.md`, `dataset/output_json.md`)
+- [x] Profile dataset (schemas, row counts, sample-output patterns,
+      objective mix: 418 cost_per_outcome / 52 net_value / 30 max_confirmed)
+- [x] Create `log.txt` with session-start entry; append per-turn entries
+- [x] Adopt `engineering-kit` v0.6.0 via `--adopt --dry-run` → `--adopt`
+- [x] Configure `docs/ai-context/*` for this project (measured facts;
+      FRONTEND/UI marked N/A) + `PRODUCT.md`, `GLOSSARY.md`, `DESIGN.md`
+- [x] Configure `kit.config.json` (apps: agent/evaluator; gates: doc-truth,
+      python-compile; claims: MODULE_MAP line counts)
+- [x] `.gitignore`: `drafts/`, `/output.csv`, zips, `log.txt`,
+      `agent-trace/`, `code/traces/` (dataset stays tracked, read-only)
+- [x] Create `drafts/` (+ `drafts/plans/` for Workflow Contract plans)
+- [x] Append project-specific rules to `AGENTS.md`; fill `.claude/agents/`
+      markers/scopes for this repo (FE/mobile = N/A, not staffed)
+- [x] `node scripts/verify.mjs` green (see §Verification log)
+
+## Phase 1 — Evidence tools + metric engine ⬜
+
+Goal: deterministic core that can reproduce sample case_01 by hand-check.
+
+- [ ] Loaders (read-only, `mode=ro`): briefs by `campaign_id`, scopes by
+      `case_id`, deliveries by `scope_id`/`ad_id`, outcomes, secondaries,
+      ad limits, AB tests, video segments, ads/media
+- [ ] Cutoff logic: `reported_on <= as_of`, settlement via `settles_on`;
+      statuses confirmed/pending/partial_window/unavailable per
+      `dataset/output_json.md`
+- [ ] Primary metrics per objective (pooled spend ÷ qualifying outcomes;
+      net_value with signed contribution / outcome_value − incentive)
+- [ ] Secondary rate + operator-aware limit check (`<=` and `>=`);
+      `null` vs `0` semantics locked by tests
+- [ ] Reproduce case_01 worked numbers (video $6 @12% fail ≤10% limit;
+      text $9 @4% pass; Seattle text pending) from raw DB rows
+- [ ] Update MODULE_MAP/TESTING_GUIDE counts from measurements; verify green
+
+## Phase 2 — Solver/verifier + sample regression ⬜
+
+- [ ] Allocation solver: eligible scopes only; rank by primary among
+      secondary-passers; enforce min(scope cap, effective ad-limit cap);
+      floor the remainder to `unallocated_budget_usd` with reasons
+- [ ] Output writer: exact header, one row per request, UTF-8 + LF,
+      compact single-line JSON per cell (never hand-edit `output.csv`)
+- [ ] `python code/main.py --sample` runs the 37 samples; diff vs
+      `dataset/sample_output.csv` by allocation ad/scope + metrics/statuses
+- [ ] Iterate until sample diffs are explained (fix code, rerun)
+- [ ] Add `sample-regression` gate to `kit.config.json` once it really runs
+
+## Phase 3 — LLM/VLM agent layer ⬜ (provider decision OPEN, see below)
+
+- [ ] Evidence-packet builder per case (tools output only; no free DB access)
+- [ ] Structured agent output matching `dataset/output_json.md` shapes;
+      deterministic verifier rejects invented IDs/amounts before writing
+- [ ] Creative inspection path: ads copy/CTA, media images, video segments
+      with timestamps — only where the request/question makes it relevant
+- [ ] Comparisons: `analyzed` for completed tests (real IDs, both metrics,
+      pooling note), `proposed` with `decision_rule` + cost/deadline fields
+      (`estimated_cost_usd`, `available_for_test_usd`, `fits_budget`,
+      `fits_deadline`) when the request prices/deadlines a test
+- [ ] Scored traces per case (tool calls, model calls, tokens) under
+      `code/traces/` (gitignored; shipped inside `code.zip` at packaging)
+- [ ] Prompt + skill/workflow changes evaluated baseline-vs-treatment on the
+      sample set (`docs/ai-context/SKILL_EVAL.md`), ≥3 runs if non-deterministic
+
+## Phase 4 — Full run, evaluator, packaging ⬜
+
+- [ ] Full scored run → root `output.csv` (500 rows); schema/coverage check
+- [ ] Evaluator (`code/evaluation/main.py`): deterministic checks per
+      FEATURE_MAP invariants + LLM-judge sample for rationale/comparisons
+- [ ] `code/evaluation/evaluation.md`: one verdict per scored `case_id`
+- [ ] `code/evaluation/usage_report.md`: from final-run instrumentation
+      (providers/models, calls, in/out tokens, totals + per-request, costs)
+- [ ] Solution README inside `code/`: setup + one reproduce command +
+      comparison/evaluator explanation + nondeterminism notes
+- [ ] Package `code.zip` from staged `code/` (no venvs/secrets/dataset);
+      extract to a clean dir and rerun the documented command
+- [ ] Export OpenCode session(s) → `agent-trace.zip`; build
+      `chat_transcript.zip` = `log.txt` + `agent-trace.zip`; verify listings
+- [ ] Upload (manual browser XOR Orchestrate MCP — same 3 files), then
+      complete the 30-min AI interview (camera on)
+
+## Phase 5 — Interview prep ⬜
+
+- [ ] Walkthrough story: hybrid architecture, cutoff/caps/pending traps,
+      net_value handling, A/B analyzed-vs-proposed discipline
+- [ ] Admit limits honestly: where the agent is deterministic, where the
+      model decides, what the evaluator caught and changed
+
+## Open decisions (owner)
+
+1. **LLM/VLM provider + budget for the 500-case run** — OPEN. Options:
+   OpenAI / Anthropic / Gemini / OpenRouter (incl. free tiers) / owner-key
+   CLI. Blocks Phase 3 design + `usage_report.md` format. Key (when chosen)
+   goes in repo-root `.env` only.
+2. **First commit** — repo has no commits yet. Owner word required
+   (AGENTS.md Workflow Contract #3); suggested split: contest starter as-is,
+   then harness/config, then code phases.
+3. **Submission deadline** — not verified from repo files; confirm on the
+   HackerRank challenge page / MCP context before packaging. (Results
+   announced 2026-12-15 per the challenge page link the owner supplied.)
+
+## Verification log
+
+- 2026-12-12: dataset profile — 500 scored / 37 sample requests; objectives
+  418/52/30; DB row counts recorded in ARCHITECTURE §3; sample stats:
+  allocations 0–3 per case (13×1, 20×2, 2×3, 2×0), creative+comparisons
+  present in 7/37, secondary confirmed 206 / pending 64.
+- 2026-12-12: `node scripts/verify.mjs` — see final report in `log.txt`
+  turn entry (doc-truth + python-compile gates).

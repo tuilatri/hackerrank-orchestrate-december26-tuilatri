@@ -1,0 +1,41 @@
+# MODULE_MAP — hackerrank-orchestrate-december26
+
+> Source of truth for repo structure. Line counts = non-empty (TESTING_GUIDE §1 convention).
+> doc-truth.mjs parses the table below: `| \`path\` | number |` — keep the format when editing.
+>
+> Numbers measured 2026-12-12 from the files on disk. Re-measure after every
+> implementation phase and update this file in the same change (Doc Trigger).
+
+## agent — Python 3 stdlib (sqlite3, csv, json) · 0 lines
+
+### `code/main.py` — 0 lines
+
+| File | Lines | Role |
+|---|---:|---|
+| `code/main.py` | 0 | PLANNED: batch entry point — reads `dataset/`, writes root `output.csv`. Empty placeholder today. |
+
+## evaluator — Python 3 stdlib · 0 lines
+
+### `code/evaluation/main.py` — 0 lines
+
+| File | Lines | Role |
+|---|---:|---|
+| `code/evaluation/main.py` | 0 | PLANNED: runs evaluator checks, writes `evaluation/evaluation.md` + `evaluation/usage_report.md`. Empty placeholder today. |
+
+## Repo layout (not counted by doc-truth)
+
+| Path | Role |
+|---|---|
+| `dataset/` | Kickoff inputs (read-only): 500 scored + 37 sample requests, 30 briefs, 8 SQLite DBs, `media/` (88 files) |
+| `docs/IMPLEMENTATION_ROADMAP.md` | Phase-by-phase build plan + open decisions |
+| `docs/ai-context/` | Agent context docs (this folder) |
+| `docs/agents/` | Issue-tracker + triage-label conventions (kit) |
+| `scripts/` | Dev harness: `verify.mjs`, `doc-truth.mjs`, evaluation helpers (kit) |
+| `.claude/agents/`, `.claude/skills/` | Role cards + skills adopted from engineering-kit (dev-time only; not in `code.zip`) |
+| `drafts/` | Agent working memory (gitignored) |
+| `log.txt` | Append-only contest development transcript (gitignored, submitted in `chat_transcript.zip`) |
+
+## Conventions
+- Line counts: non-empty lines (`git ls-files` + count non-empty lines)
+- Numbers use dot thousands-separators: "5.670" = 5670
+- This table is parsed by doc-truth.mjs — new rows must carry MEASURED numbers

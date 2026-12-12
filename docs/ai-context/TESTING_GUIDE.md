@@ -1,0 +1,43 @@
+# TESTING_GUIDE — hackerrank-orchestrate-december26
+
+> **What goes here:** current test counts + exact commands to reproduce them. **How to fill:** run your suites, replace every MEASURE with the measured number, and document one canonical command per suite; `doc-truth.mjs` fails when numbers drift from reality.
+
+## 1. Current counts (measured 2026-12-12)
+
+| Suite | Count | Source |
+|---|---:|---|
+| Test files under `code/` (`test_*.py` / `*_test.py`) | 0 | `Get-ChildItem -Recurse -Include test_*.py,*_test.py code` |
+| Non-empty lines in `code/main.py` | 0 | Python `splitlines()` over the file (empty placeholder) |
+| Non-empty lines in `code/evaluation/main.py` | 0 | same measurement |
+| Scored requests in `dataset/marketing_requests.csv` | 500 | CSV row count (minus header) |
+| Sample requests with worked outputs | 37 | `sample_marketing_requests.csv` / `sample_output.csv` row counts |
+| Campaign briefs | 30 | files under `dataset/campaign_briefs/` |
+| Media files | 88 | `.jpg` + `.mp4` under `dataset/media/` |
+
+Dataset row counts per SQLite table are recorded in ARCHITECTURE.md §3
+(measured 2026-12-12). No agent/evaluator code exists yet, so the only
+runnable checks today are the two gates in kit.config.json.
+
+## 2. How to run
+
+```powershell
+# Dev gates (must pass before claiming any change done)
+node scripts/verify.mjs --list   # show configured gates
+node scripts/verify.mjs          # doc-truth + python-compile
+node scripts/doc-truth.mjs       # docs numbers vs reality only
+
+# PLANNED commands (do not exist until the roadmap phases land — do not report them as passing)
+python code/main.py --sample     # run the 37 sample requests (regression fixture)
+python code/main.py              # full scored run -> .\output.csv (500 rows)
+python code/evaluation/main.py   # evaluator -> code/evaluation/evaluation.md + usage_report.md
+```
+
+## 3. Test-writing conventions
+
+- Metric-engine changes must be checked against the 37 worked sample plans
+  first (case IDs listed per failure), then against the full 500-run checks
+  in EVALUATION_GUIDE.md. Never edit `sample_output.csv` to force a pass.
+- Every number asserted in a test must come from a real artifact
+  (DB row, report ID, CSV row) — see EXPLAIN_THE_NUMBER.md.
+- Writer changes must verify the output contract: exact header, 500 rows,
+  LF endings, compact single-line JSON per cell, `null` vs `0` semantics.

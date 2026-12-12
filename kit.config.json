@@ -1,0 +1,56 @@
+{
+  "project": {
+    "name": "hackerrank-orchestrate-december26",
+    "chatLanguage": "vi"
+  },
+  "apps": [
+    {
+      "id": "agent",
+      "path": "code",
+      "srcPath": "code/main.py",
+      "verify": "python code/main.py",
+      "expectedTests": null
+    },
+    {
+      "id": "evaluator",
+      "path": "code/evaluation",
+      "srcPath": "code/evaluation/main.py",
+      "verify": "python code/evaluation/main.py",
+      "expectedTests": null
+    }
+  ],
+  "docPaths": {
+    "aiContext": "docs/ai-context",
+    "agents": "AGENTS.md",
+    "agentsConfig": "docs/agents"
+  },
+  "skillPaths": [
+    ".claude/skills"
+  ],
+  "claims": [
+    {
+      "doc": "docs/ai-context/MODULE_MAP.md",
+      "re": "^## agent — .* · ([\\d.]+) lines",
+      "kind": "lines:code/main.py"
+    },
+    {
+      "doc": "docs/ai-context/MODULE_MAP.md",
+      "re": "^## evaluator — .* · ([\\d.]+) lines",
+      "kind": "lines:code/evaluation/main.py"
+    }
+  ],
+  "gates": [
+    {
+      "id": "doc-truth",
+      "cmd": "node",
+      "args": ["scripts/doc-truth.mjs"],
+      "cwd": "."
+    },
+    {
+      "id": "python-compile",
+      "cmd": "python",
+      "args": ["-m", "py_compile", "code/main.py", "code/evaluation/main.py"],
+      "cwd": "."
+    }
+  ]
+}
