@@ -23,9 +23,9 @@ Load a skill only when the task matches its trigger — loading costs context.
 |---|---|
 | Agent/evaluator Python code (`code/`) | `python-patterns`, `clean-code` |
 | SQLite evidence tools / metric engine | `database-design`, `python-patterns` |
-| Testing / TDD | `tdd`, `verification-before-completion`, `verification-first` |
+| Testing / TDD | `tdd`, `pytest`, `testing-patterns`, `verification-before-completion`, `verification-first` |
 | Debugging (any) | `systematic-debugging`, `diagnosing-bugs` |
-| Planning a large task | `writing-plans`, `plan-writing` |
+| Planning a large task | `writing-plans` (canonical; `plan-writing` disabled as duplicate) |
 | Docs / ADR / glossary updates | `documentation-templates`, `domain-modeling`, `grill-with-docs` |
 | Code review before claiming done | `code-review`, `code-review-checklist` |
 | Windows shell surprises | `powershell-windows` |
@@ -54,14 +54,25 @@ name, narrating the obvious, any rule that should be a test/gate.
 - Use real artifacts with `generated_at`. Behavior-facing changes follow FEATURE_MAP.md + VERIFICATION_HARNESS.md.
 - Repeated failures follow CORRECT_REFLECT_LOOP.md; skill/prompt changes follow SKILL_EVAL.md.
 
-## 6. Do Not Use (forbidden — saves context)
+## 6. Do Not Use (forbidden — enforced by folder location)
 
-This repo is an offline Python batch agent + evaluator: no frontend, no game
-engine, no mobile app. Do NOT load these bundled skill families for project
-work (they stay in `.claude/skills/` as kit corpus; loading them only burns
-context): `pixijs*`, `game-*`, `*-games`, `vr-ar`, `frontend-design`,
-`impeccable`, `ui-ux-pro-max`, `mobile-design`, `react-patterns`,
-`nextjs-best-practices`, `nestjs-expert`, `typescript-expert`,
-`tailwind-patterns`, `prisma-expert`, `seo-fundamentals`, `docker-expert`,
-`webapp-testing`, `geo-fundamentals`.
-Revisit only if the owner explicitly adds that surface to the project.
+Deep triage (2026-12-12, owner-directed): only 37 skills with a real owned
+scope + verify surface in this repo stay ACTIVE in `.claude/skills/`.
+The other 60 were MOVED to `.claude/skills-disabled/` (pool total 73) —
+a prose list is a soft prompt; the folder is the hard constraint
+(`docs/architecture/agent-linting-and-hard-constraints.md`). Full
+per-reason table: `SKILL-SOURCES.md` §Deep triage standard.
+
+Disabled families include: all `pixijs*`, `game-development`,
+`frontend-design`, `impeccable`, `ui-ux-pro-max`, `mobile-design`,
+`react-patterns`, `nextjs-*`, `nestjs-expert`, `typescript-expert`,
+`tailwind-patterns`, `api-patterns`, `app-builder`, `prisma-expert`,
+`docker-expert`, `deployment-procedures`, `server-management`,
+`seo-fundamentals`, `geo-fundamentals`, `red-team-tactics`,
+`i18n-localization`, `webapp-testing`, `migrate-to-shoehorn`,
+`mcp-builder`, `git-guardrails-claude-code`, `bash-linux`, `pr`,
+`wizard`, `wayfinder`, `wait-what`, `plan-writing` (duplicate),
+`setup-matt-pocock-skills` / `setup-pre-commit` / `setup-ts-deep-modules`
+(one-time setups already done or inapplicable).
+Re-enable only via the SKILL-SOURCES procedure (reason row first, then
+move, then verify) — never "just in case".
