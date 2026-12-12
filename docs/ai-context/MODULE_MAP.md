@@ -6,13 +6,13 @@
 > Numbers measured 2026-12-12 from the files on disk. Re-measure after every
 > implementation phase and update this file in the same change (Doc Trigger).
 
-## agent — Python 3 stdlib (sqlite3, csv, json) · 0 lines
+## agent — Python 3 stdlib (sqlite3, csv, json) · 439 lines
 
-### `code/main.py` — 0 lines
+### `code/main.py` — 439 lines
 
 | File | Lines | Role |
 |---|---:|---|
-| `code/main.py` | 0 | PLANNED: batch entry point — reads `dataset/`, writes root `output.csv`. Empty placeholder today. |
+| `code/main.py` | 439 | Phase 1+2 done: evidence loaders, metric engine (270/270 sample metrics), greedy solver with shared scope caps + effective ad caps (37/37 sample allocations), row builder. Scored run + LLM layer = Phase 3. |
 
 ## evaluator — Python 3 stdlib · 0 lines
 

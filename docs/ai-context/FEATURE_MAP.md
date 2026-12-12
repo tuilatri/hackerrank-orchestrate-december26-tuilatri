@@ -55,9 +55,11 @@ Fill this before the first behavior-facing change. A missing row is a process ga
 Point to the deterministic command that checks these invariants:
 
 ```powershell
-python code/evaluation/main.py        # PLANNED: schema/budget/caps/cutoff/citation checks over output.csv + traces
-python code/main.py --sample          # PLANNED: regression over the 37 worked sample plans
-node scripts/verify.mjs               # available today
+python code/main.py --sample-metrics  # EXISTS: 270/270 primary+secondary vs worked samples
+python code/main.py --sample-alloc    # EXISTS: 37/37 allocations+unallocated vs worked samples
+python code/main.py --sample-rows     # EXISTS: full-row round-trip on samples
+python code/evaluation/main.py        # PLANNED (Phase 4): schema/budget/caps/cutoff/citation checks over output.csv + traces
+node scripts/verify.mjs               # available today (doc-truth, python-compile, sample gates)
 ```
 
 If the command is missing or artifacts are missing, report `MISSING ARTIFACT`, never PASS.

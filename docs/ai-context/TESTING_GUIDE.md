@@ -7,7 +7,7 @@
 | Suite | Count | Source |
 |---|---:|---|
 | Test files under `code/` (`test_*.py` / `*_test.py`) | 0 | `Get-ChildItem -Recurse -Include test_*.py,*_test.py code` |
-| Non-empty lines in `code/main.py` | 0 | Python `splitlines()` over the file (empty placeholder) |
+| Non-empty lines in `code/main.py` | 439 | Python `splitlines()` over the file (Phase 1+2 metric engine + solver/writer) |
 | Non-empty lines in `code/evaluation/main.py` | 0 | same measurement |
 | Scored requests in `dataset/marketing_requests.csv` | 500 | CSV row count (minus header) |
 | Sample requests with worked outputs | 37 | `sample_marketing_requests.csv` / `sample_output.csv` row counts |
@@ -26,8 +26,12 @@ node scripts/verify.mjs --list   # show configured gates
 node scripts/verify.mjs          # doc-truth + python-compile
 node scripts/doc-truth.mjs       # docs numbers vs reality only
 
+# Phase 1+2 (exist, also wired as verify gates): metrics 270/270, allocations 37/37, rows 37/37
+python code/main.py --sample-metrics
+python code/main.py --sample-alloc
+python code/main.py --sample-rows
 # PLANNED commands (do not exist until the roadmap phases land — do not report them as passing)
-python code/main.py --sample     # run the 37 sample requests (regression fixture)
+python code/main.py --sample     # run the 37 sample requests end-to-end (Phase 2)
 python code/main.py              # full scored run -> .\output.csv (500 rows)
 python code/evaluation/main.py   # evaluator -> code/evaluation/evaluation.md + usage_report.md
 ```

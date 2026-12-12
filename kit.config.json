@@ -56,6 +56,30 @@
       "cwd": ".",
       "tags": ["code"],
       "env": { "PYTHONUTF8": "1" }
+    },
+    {
+      "id": "sample-metrics",
+      "cmd": "python",
+      "args": ["code/main.py", "--sample-metrics"],
+      "cwd": ".",
+      "tags": ["eval"],
+      "env": { "PYTHONUTF8": "1" }
+    },
+    {
+      "id": "sample-alloc",
+      "cmd": "python",
+      "args": ["code/main.py", "--sample-alloc"],
+      "cwd": ".",
+      "tags": ["eval"],
+      "env": { "PYTHONUTF8": "1" }
+    },
+    {
+      "id": "sample-rows",
+      "cmd": "python",
+      "args": ["code/main.py", "--sample-rows"],
+      "cwd": ".",
+      "tags": ["eval"],
+      "env": { "PYTHONUTF8": "1" }
     }
   ]
 }

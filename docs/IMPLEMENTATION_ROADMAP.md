@@ -51,35 +51,48 @@ Last updated: 2026-12-12
       VERIFICATION_HARNESS domain-verifier pattern, hard-constraints doc
 - [x] Verify submission deadline (2026-12-13 19:30 VN) — see Open decisions #3
 
-## Phase 1 — Evidence tools + metric engine ⬜
+## Phase 1 — Evidence tools + metric engine ✅ core (2026-12-12) — 1 bullet deferred to Phase 3
+
+> Heading marked core-complete: loaders/cutoff/secondary/reproduce/counts are
+> done and validated (270/270 metrics). The single unchecked bullet below
+> (primary metrics for `net_value` cases whose unit value is stated only in
+> the question text, not in `outcome_value_usd`) needs language extraction
+> and therefore belongs to Phase 3 — that is why Phase 1 was not fully ticked.
 
 Goal: deterministic core that can reproduce sample case_01 by hand-check.
 
-- [ ] Loaders (read-only, `mode=ro`): briefs by `campaign_id`, scopes by
-      `case_id`, deliveries by `scope_id`/`ad_id`, outcomes, secondaries,
-      ad limits, AB tests, video segments, ads/media
-- [ ] Cutoff logic: `reported_on <= as_of`, settlement via `settles_on`;
-      statuses confirmed/pending/partial_window/unavailable per
-      `dataset/output_json.md`
+- [x] Loaders (read-only, `mode=ro`): scopes by `case_id`, deliveries by
+      `scope_id`/`ad_id`, outcomes, secondaries (briefs/AB/media loaders in Phase 2/3)
+- [x] Cutoff logic: latest `reported_on <= as_of` snapshot wins (replace, not
+      sum); NULL count/numerator = pending; statuses confirmed/pending/unavailable
+      validated on samples (partial_window/projected not observed in samples)
 - [ ] Primary metrics per objective (pooled spend ÷ qualifying outcomes;
       net_value with signed contribution / outcome_value − incentive)
-- [ ] Secondary rate + operator-aware limit check (`<=` and `>=`);
-      `null` vs `0` semantics locked by tests
-- [ ] Reproduce case_01 worked numbers (video $6 @12% fail ≤10% limit;
-      text $9 @4% pass; Seattle text pending) from raw DB rows
-- [ ] Update MODULE_MAP/TESTING_GUIDE counts from measurements; verify green
+      — cost/max/net-with-`outcome_value_usd` validated 270/270; question-stated
+      signed contributions (no `outcome_value_usd`) = Phase 3 extraction
+- [x] Secondary rate + operator-aware limit check (`<=` and `>=`);
+      `null` vs `0` semantics locked by sample validation (270/270)
+- [x] Reproduce case_01 worked numbers (video $6 @12% fail ≤10% limit;
+      text $9 @4% pass; Seattle text pending) from raw DB rows — and all 37
+      sample metric entries (270/270 primary + secondary, eligible scopes only)
+- [x] Update MODULE_MAP/TESTING_GUIDE counts from measurements; verify green
 
-## Phase 2 — Solver/verifier + sample regression ⬜
+## Phase 2 — Solver/verifier + sample regression ✅ (2026-12-12, branch `solution`, uncommitted)
 
-- [ ] Allocation solver: eligible scopes only; rank by primary among
-      secondary-passers; enforce min(scope cap, effective ad-limit cap);
-      floor the remainder to `unallocated_budget_usd` with reasons
-- [ ] Output writer: exact header, one row per request, UTF-8 + LF,
-      compact single-line JSON per cell (never hand-edit `output.csv`)
-- [ ] `python code/main.py --sample` runs the 37 samples; diff vs
-      `dataset/sample_output.csv` by allocation ad/scope + metrics/statuses
-- [ ] Iterate until sample diffs are explained (fix code, rerun)
-- [ ] Add `sample-regression` gate to `kit.config.json` once it really runs
+- [x] Allocation solver: eligible scopes only; rank by primary among
+      secondary-passers (cost asc; net_value per-dollar desc; max desc);
+      SHARED remaining scope capacity + effective ad-limit cap; remainder to
+      `unallocated_budget_usd`
+- [x] Row builder (`build_row`): allocations/metrics/evidence refs from real
+      report IDs + deterministic rationale skeleton; creative/comparisons
+      narrative fields = Phase 3. Scored-run CSV writer lands in Phase 3/4.
+- [x] Sample regression: `--sample-metrics` 270/270, `--sample-alloc` 37/37
+      exact (amounts + unallocated), `--sample-rows` 37/37
+- [x] Iterated until diffs zero: fixed per-candidate scope-cap bug (shared
+      capacity), net_value per-dollar ranking (case_12), allocation list
+      order treated as set (worked order is per-question narrative)
+- [x] Gates added to `kit.config.json`: `sample-metrics`, `sample-alloc`,
+      `sample-rows` (run under `node scripts/verify.mjs`)
 
 ## Phase 3 — LLM/VLM agent layer ⬜ (provider decision OPEN, see below)
 
