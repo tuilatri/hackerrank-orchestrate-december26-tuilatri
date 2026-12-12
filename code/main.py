@@ -23,6 +23,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import agent_layer
+import writer
+
 ROOT = Path(__file__).resolve().parent.parent
 DATASET = ROOT / "dataset"
 
@@ -340,8 +343,8 @@ def _close_enough(a, b) -> bool:
     return a == b
 
 
-def build_row(case: dict, metrics: list[dict], solved: dict) -> dict:
-    """One output.csv row (Phase 2 skeleton; Phase 3 enriches narrative fields)."""
+def build_row(case: dict, metrics: list[dict], solved: dict, narrative: dict | None = None) -> dict:
+    """One output.csv row; narrative (Phase 3 LLM, verified) overrides skeleton fields."""
     decision_metrics = [
         {k: v for k, v in m.items() if not k.startswith("_")} for m in metrics
     ]
@@ -359,6 +362,11 @@ def build_row(case: dict, metrics: list[dict], solved: dict) -> dict:
         if sid not in seen:
             seen.add(sid)
             refs.append({"source_id": sid, "detail": f"eligible scope {sid} for case {case['case_id']}"})
+    if narrative:
+        for extra in narrative.get("extra_refs") or []:
+            if extra["source_id"] not in seen:
+                seen.add(extra["source_id"])
+                refs.append(extra)
     n = len(solved["allocations"])
     rationale = (
         f"Fund {n} placement(s) ranked by {case['objective']} among eligible scopes whose "
@@ -366,13 +374,15 @@ def build_row(case: dict, metrics: list[dict], solved: dict) -> dict:
         f"{case['secondary_operator']} {case['secondary_limit_pct']} secondary limit, within "
         f"scope and ad caps; ${solved['unallocated_budget_usd']} remains unallocated."
     )
+    if narrative and narrative.get("rationale"):
+        rationale = narrative["rationale"]
     return {
         "case_id": case["case_id"],
         "allocations_json": solved["allocations"],
         "unallocated_budget_usd": solved["unallocated_budget_usd"],
         "decision_metrics_json": decision_metrics,
-        "creative_recommendations_json": [],
-        "comparisons_json": [],
+        "creative_recommendations_json": (narrative or {}).get("creative_recommendations") or [],
+        "comparisons_json": (narrative or {}).get("comparisons") or [],
         "evidence_refs_json": refs,
         "rationale": rationale,
     }
@@ -472,6 +482,140 @@ def validate_samples() -> int:
     return 0 if matched and p_ok == matched and s_ok == matched else 1
 
 
+def _apply_net_units(metrics: list[dict], units: dict, incentive: float) -> int:
+    applied = 0
+    for m in metrics:
+        if m["primary"]["name"] != "net_value":
+            continue
+        unit = units.get(m["ad_variant_id"])
+        outcomes = m.get("qualifying_outcomes")
+        spend = m.get("spend_usd")
+        if unit is None or outcomes is None or spend is None:
+            continue
+        m["primary"] = {
+            "name": "net_value",
+            "value": round(outcomes * (unit - incentive) - spend, 2),
+            "unit": "USD",
+            "status": "confirmed",
+        }
+        applied += 1
+    return applied
+
+
+def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
+    """Full per-case pipeline: metrics -> (optional net extraction) -> solver -> narrative -> row."""
+    metrics = compute_case_metrics(case, cons)
+    extracted: dict = {}
+    calls0 = tokens0 = 0
+    if client is not None:
+        calls0, tokens0 = client.calls, client.tokens_in + client.tokens_out
+    fallback = False
+    if use_llm and client is not None and case["objective"] == "net_value" and not case.get("outcome_value_usd"):
+        try:
+            extracted = agent_layer.extract_net_unit(client, case)
+            incentive = float(case["incentive_cost_usd"]) if case.get("incentive_cost_usd") else 0.0
+            _apply_net_units(metrics, extracted, incentive)
+        except Exception:
+            extracted = {}
+    solved = solve_case(case, metrics, cons)
+    narrative = None
+    if use_llm and client is not None:
+        try:
+            packet = agent_layer.build_packet(case, metrics, solved, cons)
+            narrative = agent_layer.enrich_case(client, case, packet)
+        except Exception:
+            narrative = None
+            fallback = True
+    row = build_row(case, metrics, solved, narrative)
+    trace = {
+        "case_id": case["case_id"],
+        "row": row,
+        "fallback": fallback,
+        "extracted_units": extracted,
+        "model": client.model if client is not None else None,
+        "calls_delta": (client.calls - calls0) if client is not None else 0,
+        "tokens_delta": ((client.tokens_in + client.tokens_out) - tokens0) if client is not None else 0,
+    }
+    return row, trace
+
+
+def validate_sample_e2e() -> int:
+    reqs = {r["case_id"]: r for r in load_requests(DATASET / "sample_marketing_requests.csv")}
+    expected = {}
+    for row in load_requests(DATASET / "sample_output.csv"):
+        expected[row["case_id"]] = row
+    client = agent_layer.LLMClient(agent_layer.load_env())
+    cons = get_cons()
+    alloc_exact = 0
+    narrative_diffs = []
+    fallbacks = 0
+    try:
+        for case_id in sorted(reqs):
+            row, trace = run_case(reqs[case_id], cons, client, use_llm=True)
+            agent_layer.write_trace(case_id, trace, subdir="sample")
+            fallbacks += int(trace["fallback"])
+            exp = expected[case_id]
+
+            def _key(allocs):
+                return sorted(
+                    (a["ad_variant_id"], a["scope"]["scope_id"], float(a["allocation_usd"]))
+                    for a in allocs
+                )
+
+            if _key(row["allocations_json"]) == _key(json.loads(exp["allocations_json"])) and float(
+                row["unallocated_budget_usd"]
+            ) == float(exp["unallocated_budget_usd"]):
+                alloc_exact += 1
+            exp_creative = bool(json.loads(exp["creative_recommendations_json"]))
+            exp_comp = bool(json.loads(exp["comparisons_json"]))
+            got_creative = bool(row["creative_recommendations_json"])
+            got_comp = bool(row["comparisons_json"])
+            if (exp_creative, exp_comp) != (got_creative, got_comp):
+                narrative_diffs.append(
+                    f"{case_id}: creative exp={exp_creative} got={got_creative}; comparisons exp={exp_comp} got={got_comp}"
+                )
+    finally:
+        _close(cons)
+    print(f"cases=37 alloc_exact={alloc_exact} fallbacks={fallbacks} "
+          f"calls={client.calls} tokens_in={client.tokens_in} tokens_out={client.tokens_out}")
+    for d in narrative_diffs:
+        print("NARRATIVE_DIFF", d)
+    return 0 if alloc_exact == 37 else 1
+
+
+def run_scored(limit: int | None = None) -> int:
+    cases = load_requests(DATASET / "marketing_requests.csv")
+    if limit:
+        cases = cases[:limit]
+    client = agent_layer.LLMClient(agent_layer.load_env())
+    cons = get_cons()
+    rows, resumed, fallbacks = [], 0, 0
+    traces_dir = agent_layer.TRACES
+    try:
+        for i, case in enumerate(cases, 1):
+            trace_path = traces_dir / f"{case['case_id']}.json"
+            if trace_path.exists():
+                traced = json.loads(trace_path.read_text(encoding="utf-8"))
+                if "row" in traced:
+                    rows.append(traced["row"])
+                    resumed += 1
+                    continue
+            row, trace = run_case(case, cons, client, use_llm=True)
+            agent_layer.write_trace(case["case_id"], trace)
+            fallbacks += int(trace["fallback"])
+            rows.append(row)
+            if i % 25 == 0:
+                print(f"progress {i}/{len(cases)} calls={client.calls} "
+                      f"tokens={client.tokens_in + client.tokens_out} fallbacks={fallbacks}", flush=True)
+    finally:
+        _close(cons)
+    out = ROOT / "output.csv"
+    writer.write_rows(rows, out)
+    print(f"wrote {out} rows={len(rows)} resumed={resumed} fallbacks={fallbacks} "
+          f"calls={client.calls} tokens_in={client.tokens_in} tokens_out={client.tokens_out}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Orchestrate Dec-26 agent (Phase 1: metrics core)")
     parser.add_argument("--sample-metrics", action="store_true",
@@ -480,6 +624,14 @@ def main(argv=None) -> int:
                         help="validate solver allocations against the 37 worked samples")
     parser.add_argument("--sample-rows", action="store_true",
                         help="build full sample rows and validate alloc/unalloc/metrics")
+    parser.add_argument("--smoke-llm", action="store_true",
+                        help="P3-0: single tiny NVIDIA call to verify key/model/usage")
+    parser.add_argument("--sample-e2e", action="store_true",
+                        help="Phase 3: 37 samples through packet+LLM+verifier (allocs must stay exact)")
+    parser.add_argument("--run", action="store_true",
+                        help="Phase 3: scored run over marketing_requests.csv -> root output.csv (resumable)")
+    parser.add_argument("--limit", type=int, default=None,
+                        help="with --run: only first N scored cases")
     args = parser.parse_args(argv)
     if args.sample_metrics:
         return validate_samples()
@@ -487,8 +639,16 @@ def main(argv=None) -> int:
         return validate_sample_allocations()
     if args.sample_rows:
         return validate_sample_rows()
-    print("Phase 2 core ready: use --sample-metrics / --sample-alloc / --sample-rows. "
-          "Scored output.csv run lands with Phase 3 agent layer.", file=sys.stderr)
+    if args.smoke_llm:
+        client = agent_layer.LLMClient(agent_layer.load_env())
+        print(json.dumps(client.smoke(), ensure_ascii=False))
+        return 0
+    if args.sample_e2e:
+        return validate_sample_e2e()
+    if args.run:
+        return run_scored(limit=args.limit)
+    print("Phase 3 ready: --sample-metrics/--sample-alloc/--sample-rows/--smoke-llm/--sample-e2e/--run.",
+          file=sys.stderr)
     return 2
 
 

@@ -66,10 +66,11 @@ Goal: deterministic core that can reproduce sample case_01 by hand-check.
 - [x] Cutoff logic: latest `reported_on <= as_of` snapshot wins (replace, not
       sum); NULL count/numerator = pending; statuses confirmed/pending/unavailable
       validated on samples (partial_window/projected not observed in samples)
-- [ ] Primary metrics per objective (pooled spend ÷ qualifying outcomes;
+- [x] Primary metrics per objective (pooled spend ÷ qualifying outcomes;
       net_value with signed contribution / outcome_value − incentive)
       — cost/max/net-with-`outcome_value_usd` validated 270/270; question-stated
-      signed contributions (no `outcome_value_usd`) = Phase 3 extraction
+      signed contributions extracted in Phase 3 (6 scored cases extracted;
+      non-extractable cases remain unavailable-primary deterministically)
 - [x] Secondary rate + operator-aware limit check (`<=` and `>=`);
       `null` vs `0` semantics locked by sample validation (270/270)
 - [x] Reproduce case_01 worked numbers (video $6 @12% fail ≤10% limit;
@@ -94,19 +95,25 @@ Goal: deterministic core that can reproduce sample case_01 by hand-check.
 - [x] Gates added to `kit.config.json`: `sample-metrics`, `sample-alloc`,
       `sample-rows` (run under `node scripts/verify.mjs`)
 
-## Phase 3 — LLM/VLM agent layer ⬜ (provider decision OPEN, see below)
+## Phase 3 — LLM/VLM agent layer ✅ (2026-12-12, branch `solution`, uncommitted)
 
-- [ ] Evidence-packet builder per case (tools output only; no free DB access)
-- [ ] Structured agent output matching `dataset/output_json.md` shapes;
+Provider decided: NVIDIA `thinkingmachines/inkling-2-mini` (image+text in, text out),
+key in `.env`, budget cap USD 20. Scored run: 500 rows, fallbacks 0/500,
+516 calls, 1,006,725 in / 499,363 out tokens. Schema QA: header exact, 500/500
+coverage, LF/no BOM, all JSON cells parse, budget reconciliation 500/500.
+Plan: `drafts/plans/121226_02_done/` (renamed on completion).
+
+- [x] Evidence-packet builder per case (tools output only; no free DB access)
+- [x] Structured agent output matching `dataset/output_json.md` shapes;
       deterministic verifier rejects invented IDs/amounts before writing
-- [ ] Creative inspection path: ads copy/CTA, media images, video segments
-      with timestamps — only where the request/question makes it relevant
-- [ ] Comparisons: `analyzed` for completed tests (real IDs, both metrics,
-      pooling note), `proposed` with `decision_rule` + cost/deadline fields
-      (`estimated_cost_usd`, `available_for_test_usd`, `fits_budget`,
-      `fits_deadline`) when the request prices/deadlines a test
-- [ ] Scored traces per case (tool calls, model calls, tokens) under
-      `code/traces/` (gitignored; shipped inside `code.zip` at packaging)
+      (allocations locked to solver; citation subset; shape normalization)
+- [x] Creative inspection path: ads copy/CTA, JPG image input when question-relevant,
+      video segments with timestamps — only where relevant (51/500 rows have creative recs)
+- [x] Comparisons: `analyzed` for completed tests (real IDs) and `proposed`
+      with `decision_rule` (+ cost/deadline fields when present) — 171/500 rows
+      (95 analyzed + 119 proposed entries)
+- [x] Scored traces per case (model calls, tokens delta, fallback flag, full row)
+      under `code/traces/` (gitignored; shipped inside `code.zip` at packaging)
 - [ ] Prompt + skill/workflow changes evaluated baseline-vs-treatment on the
       sample set (`docs/ai-context/SKILL_EVAL.md`), ≥3 runs if non-deterministic
 

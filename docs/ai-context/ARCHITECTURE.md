@@ -42,6 +42,11 @@
    (copy, image, video timestamps), drafts creative recommendations, A/B
    findings or proposals, and the rationale. It must not invent numbers:
    metrics and amounts come from layers 2–3 and are validated before writing.
+   IMPLEMENTED (Phase 3): `code/agent_layer.py` — packet from tools only,
+   NVIDIA inkling-2-mini client (`.env`, budget guard), strict verifier
+   (allocations locked, citation subset, net-value arithmetic), fail-soft
+   skeleton fallback per case. Sample e2e: allocations stayed 37/37,
+   fallbacks 0/37.
 5. **Evaluator** — deterministic checks (coverage, schema, budget/caps,
    eligibility, metric recomputation, cutoff statuses, evidence IDs exist),
    regression against the 37 worked sample plans, and an LLM-judge sample

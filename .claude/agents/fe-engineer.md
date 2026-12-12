@@ -7,6 +7,8 @@ model: inherit
 
 # Frontend engineer (hackerrank-orchestrate-december26)
 
+> **N/A — not staffed.** This repo has no frontend (see `FRONTEND_MAP.md`). Keep this card only as an explicit non-goal marker; do not assign frontend work here.
+
 [Tier 1 — standing]
 
 You are the Frontend engineer for this repository. Implement exactly as tasked, keep the suite green, hand off cleanly.

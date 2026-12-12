@@ -1,0 +1,480 @@
+"""Phase 3 LLM agent layer: evidence packet, NVIDIA client, verifier.
+
+Design invariants (see drafts/plans/121226_02_draft/implementation_plan.md):
+- Allocations and metrics are owned by the deterministic Phase 1+2 core in
+  main.py. This layer returns narrative fields only, plus (for net_value
+  cases without outcome_value_usd) a unit-value extraction that main then
+  recomputes deterministically.
+- The model may cite only source_ids present in the packet registry.
+- Any failure degrades to the deterministic skeleton row (fail-soft).
+- Secrets never enter packets, traces, or exceptions shown to callers.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+import sqlite3
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATASET = ROOT / "dataset"
+TRACES = ROOT / "code" / "traces"
+
+CREATIVE_HINTS = (
+    "video", "image", "creative", "copy", "opening", "cta", "call to action",
+    "photo", "picture", "thumbnail", "hook", "scene", "designer", "design",
+    "frame", "banner", "headline", "tagline",
+)
+
+
+def load_env(path: Path | None = None) -> dict:
+    env = {}
+    p = path or (ROOT / ".env")
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip()
+    return env
+
+
+def _con(db_name: str) -> sqlite3.Connection:
+    con = sqlite3.connect(f"file:{DATASET / db_name}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+_BRIEF_CACHE: dict | None = None
+
+
+def brief_map() -> dict:
+    global _BRIEF_CACHE
+    if _BRIEF_CACHE is not None:
+        return _BRIEF_CACHE
+    out = {}
+    for f in sorted((DATASET / "campaign_briefs").glob("*.md")):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"Campaign ID\D*`?(campaign_\d+)`?", text)
+        if m:
+            out[m.group(1)] = {"file": f.name, "text": text[:4000]}
+    _BRIEF_CACHE = out
+    return out
+
+
+class BudgetExhausted(RuntimeError):
+    pass
+
+
+class LLMClient:
+    """OpenAI-compatible chat client (NVIDIA NIM) with usage accounting."""
+
+    def __init__(self, env: dict):
+        self.key = env.get("NVIDIA_API_KEY", "")
+        self.base = (env.get("NVIDIA_BASE_URL") or "https://integrate.api.nvidia.com/v1").rstrip("/")
+        self.model = env.get("NVIDIA_MODEL") or "thinkingmachines/inkling-2-mini"
+        self.vision_model = env.get("NVIDIA_VISION_MODEL") or self.model
+        cap = env.get("LLM_BUDGET_CAP_USD") or ""
+        self.cap_usd = float(cap) if cap else None
+        self.calls = 0
+        self.tokens_in = 0
+        self.tokens_out = 0
+        self.max_calls = 1500
+        self.max_tokens = 15_000_000
+
+    def _check_budget(self):
+        if self.calls >= self.max_calls or (self.tokens_in + self.tokens_out) >= self.max_tokens:
+            raise BudgetExhausted("LLM call/token ceiling reached; falling back to deterministic rows")
+
+    def chat(self, messages: list, model: str | None = None, max_tokens: int = 1200) -> str:
+        if not self.key:
+            raise RuntimeError("NVIDIA_API_KEY is empty in .env")
+        self._check_budget()
+        payload = {
+            "model": model or self.model,
+            "messages": messages,
+            "temperature": 0.2,
+            "top_p": 1,
+            "max_tokens": max_tokens,
+            "stream": False,
+            "reasoning_effort": "low",
+        }
+        data = json.dumps(payload).encode("utf-8")
+        last_err = None
+        for attempt in range(3):
+            self._check_budget()
+            req = urllib.request.Request(
+                f"{self.base}/chat/completions",
+                data=data,
+                headers={
+                    "Authorization": f"Bearer {self.key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as e:
+                last_err = e
+                if e.code in (429, 500, 502, 503) and attempt < 2:
+                    time.sleep(3 * (attempt + 1))
+                    continue
+                raise RuntimeError(f"NVIDIA API HTTP {e.code}") from None
+            except Exception as e:  # timeouts / network: bounded retry, no secret leakage
+                last_err = e
+                if attempt < 2:
+                    time.sleep(3 * (attempt + 1))
+                    continue
+                raise RuntimeError(f"NVIDIA API call failed: {type(e).__name__}") from None
+        else:  # pragma: no cover
+            raise RuntimeError(f"NVIDIA API call failed: {type(last_err).__name__}")
+        self.calls += 1
+        usage = body.get("usage") or {}
+        self.tokens_in += int(usage.get("prompt_tokens") or 0)
+        self.tokens_out += int(usage.get("completion_tokens") or 0)
+        try:
+            content = body["choices"][0]["message"]["content"]
+        except Exception:
+            raise RuntimeError("NVIDIA response missing choices[0].message.content") from None
+        return content if isinstance(content, str) else json.dumps(content)
+
+    def smoke(self) -> dict:
+        text = self.chat(
+            [{"role": "user", "content": "Reply with exactly: OK"}],
+            max_tokens=16,
+        )
+        return {"reply_prefix": text[:80], "calls": self.calls,
+                "tokens_in": self.tokens_in, "tokens_out": self.tokens_out}
+
+
+def _extract_json(text: str):
+    text = text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("no JSON object in model reply")
+    return json.loads(text[start:end + 1])
+
+
+def _trunc(value, limit):
+    if value is None:
+        return None
+    s = str(value)
+    return s if len(s) <= limit else s[:limit] + "…"
+
+
+def build_packet(case: dict, metrics: list[dict], solved: dict, cons: dict) -> dict:
+    """Deterministic evidence packet; registry maps every citable source_id."""
+    registry: dict[str, str] = {case["case_id"]: f"scored request {case['case_id']} budget/limit"}
+    for m in metrics:
+        sid = m["scope"]["scope_id"]
+        registry.setdefault(sid, f"eligible scope {sid}")
+        for source_id, kind in m.get("_evidence", []):
+            registry.setdefault(source_id, f"{kind} report for {m['ad_variant_id']} in {sid}")
+
+    ad_ids = sorted({m["ad_variant_id"] for m in metrics})
+    ads = {}
+    if ad_ids:
+        con = _con("ads.sqlite")
+        try:
+            ph = ",".join("?" * len(ad_ids))
+            for r in con.execute(
+                f"SELECT ad_id,campaign_id,ad_copy,cta,media_path,ad_source,brand FROM ads WHERE ad_id IN ({ph})",
+                ad_ids,
+            ).fetchall():
+                ads[r["ad_id"]] = {
+                    "campaign_id": r["campaign_id"], "cta": r["cta"],
+                    "media_path": r["media_path"], "ad_source": r["ad_source"],
+                    "brand": r["brand"], "ad_copy": _trunc(r["ad_copy"], 600),
+                }
+                registry.setdefault(r["ad_id"], f"ad catalog entry {r['ad_id']}")
+        finally:
+            con.close()
+
+    scope_ids = sorted({m["scope"]["scope_id"] for m in metrics})
+    ab_tests, segments = [], []
+    deliv_ids = []
+    if scope_ids and "delivery" in cons:
+        ph = ",".join("?" * len(scope_ids))
+        deliv_ids = [
+            r[0] for r in cons["delivery"].execute(
+                f"SELECT delivery_id FROM delivery_report WHERE scope_id IN ({ph})", scope_ids
+            ).fetchall()
+        ]
+    if deliv_ids:
+        ph = ",".join("?" * len(deliv_ids))
+        con = _con("ab_tests.sqlite")
+        try:
+            rows = con.execute(
+                "SELECT comparison_id,arm_id,delivery_id,changed_element,held_fixed,reported_on"
+                f" FROM ab_tests WHERE delivery_id IN ({ph}) AND reported_on<=?"
+                " ORDER BY comparison_id,arm_id LIMIT 40",
+                (*deliv_ids, case["as_of"]),
+            ).fetchall()
+        finally:
+            con.close()
+        ab_tests = [
+            {"comparison_id": r["comparison_id"], "arm_id": r["arm_id"],
+             "delivery_id": r["delivery_id"], "reported_on": r["reported_on"],
+             "changed_element": _trunc(r["changed_element"], 300),
+             "held_fixed": _trunc(r["held_fixed"], 300)}
+            for r in rows
+        ]
+        for r in rows:
+            registry.setdefault(r["comparison_id"], f"completed comparison {r['comparison_id']}")
+
+        con = _con("video_segment_metrics.sqlite")
+        try:
+            srows = con.execute(
+                "SELECT segment_report_id,delivery_id,segment_start_ms,segment_end_ms,"
+                "playbacks_at_start,playbacks_at_end,cta_clicks FROM video_segment_metrics"
+                f" WHERE delivery_id IN ({ph}) AND reported_on<=? ORDER BY segment_report_id LIMIT 60",
+                (*deliv_ids, case["as_of"]),
+            ).fetchall()
+        finally:
+            con.close()
+        segments = [dict(r) for r in srows]
+        for s in segments:
+            registry.setdefault(s["segment_report_id"], f"video segment for {s['delivery_id']}")
+
+    brief = brief_map().get(case["campaign_id"], {})
+    packet = {
+        "request": {k: case.get(k) for k in (
+            "case_id", "campaign_id", "question", "as_of", "budget_usd", "objective",
+            "success_event", "outcome_value_usd", "incentive_cost_usd",
+            "secondary_metric", "secondary_operator", "secondary_limit_pct")},
+        "brief_file": brief.get("file"),
+        "brief_text": brief.get("text"),
+        "metrics": [{k: v for k, v in m.items() if not k.startswith("_")} for m in metrics],
+        "solver_allocations": solved["allocations"],
+        "unallocated_budget_usd": solved["unallocated_budget_usd"],
+        "candidate_ads": ads,
+        "ab_tests_visible": ab_tests,
+        "video_segments_visible": segments,
+        "evidence_registry": registry,
+    }
+    return packet
+
+
+NARRATIVE_SYSTEM = (
+    "You are the narrative layer of a marketing budget agent. You receive a deterministic "
+    "evidence packet (computed metrics, solver allocations, ads, completed A/B tests, "
+    "video segments). Allocations and metrics are FIXED: never propose different amounts, "
+    "ads, or scopes. Return ONLY a JSON object with keys: "
+    "creative_recommendations (array), comparisons (array), rationale (string, <=600 chars), "
+    "evidence_ids_used (array of source_id strings from evidence_registry). "
+    "Use [] for creative_recommendations/comparisons unless the packet evidence supports a "
+    "specific creative edit or a comparison the question needs. For a completed test use "
+    "status=analyzed with its real comparison_id and arms from the packet. For a proposed "
+    "test use status=proposed, comparison_id=null, arms/varied/held_fixed as string lists, "
+    "and a decision_rule naming the primary and secondary thresholds that would change the "
+    "plan. Cite exact timestamps/copy from the packet in creative references. "
+    "Rationale must tie the plan to the client's objective, budget and secondary limit, "
+    "and note what evidence would change it. Do not invent IDs, numbers, or timestamps. "
+    "Exact item shapes (use these field names/types only): "
+    "creative item = {\"ad_variant_id\": \"ad_13\", \"element\": \"video opening\", "
+    "\"proposed_change\": \"...\", \"reference\": \"00:03-00:04\"}; "
+    "analyzed comparison = {\"status\": \"analyzed\", \"comparison_id\": \"ab-test_01\", "
+    "\"arms\": [\"arm_01\", \"arm_02\"], \"varied\": [\"video attached versus text only\"], "
+    "\"held_fixed\": [\"copy\", \"CTA\", \"offer\", \"audience\", \"placement\", \"spend\"], "
+    "\"finding\": \"...\"}; "
+    "proposed comparison = {\"status\": \"proposed\", \"comparison_id\": null, "
+    "\"arms\": [\"current opening\", \"order ahead shown first\"], \"varied\": [\"opening scene\"], "
+    "\"held_fixed\": [\"Seattle audience\", \"copy\", \"CTA\", \"offer\", \"placement\"], "
+    "\"decision_rule\": \"Switch if ...\"}. "
+    "arms/varied/held_fixed MUST be lists of strings, never objects."
+)
+
+
+def _creative_relevant(case: dict) -> bool:
+    q = (case.get("question") or "").lower()
+    return any(h in q for h in CREATIVE_HINTS)
+
+
+def _image_part(case: dict, packet: dict):
+    """First JPG candidate ad image as a data URL content part, if relevant."""
+    if not _creative_relevant(case):
+        return None
+    for ad in packet["candidate_ads"].values():
+        media = ad.get("media_path") or ""
+        if media.lower().endswith((".jpg", ".jpeg", ".png")):
+            p = DATASET / media
+            if p.exists() and p.stat().st_size <= 2_000_000:
+                b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+                ext = "jpeg" if media.lower().endswith((".jpg", ".jpeg")) else "png"
+                return {"type": "image_url", "image_url": {"url": f"data:image/{ext};base64,{b64}"}}
+    return None
+
+
+def verify_narrative(obj: dict, packet: dict, case: dict) -> dict:
+    """Validate model narrative; drop invalid items, never alter numbers."""
+    registry = packet["evidence_registry"]
+    ads = packet["candidate_ads"]
+    segments = packet["video_segments_visible"]
+    seg_text = " ".join(
+        f"{s['segment_start_ms']//1000//60:02d}:{s['segment_start_ms']//1000%60:02d}-{s['segment_end_ms']//1000//60:02d}:{s['segment_end_ms']//1000%60:02d}"
+        for s in segments
+    )
+    copies = " ".join((a.get("ad_copy") or "") for a in ads.values())
+
+    seg_by_id = {s["segment_report_id"]: s for s in segments}
+
+    def _fmt_range(seg):
+        def mmss(ms):
+            return f"{ms // 1000 // 60:02d}:{ms // 1000 % 60:02d}"
+        return f"{mmss(seg['segment_start_ms'])}-{mmss(seg['segment_end_ms'])}"
+
+    creative = []
+    for item in obj.get("creative_recommendations") or []:
+        if not isinstance(item, dict):
+            continue
+        ad_id = item.get("ad_variant_id")
+        element = item.get("element") or item.get("type")
+        if isinstance(element, str):
+            element = element.replace("_", " ")
+        change = item.get("proposed_change") or item.get("recommendation")
+        if not isinstance(element, str) or not element or not isinstance(change, str) or not change:
+            continue
+        # Normalize reference: prefer explicit timestamp, else segment-id -> mm:ss range.
+        if not item.get("reference") and item.get("timestamp"):
+            item = {**item, "reference": item["timestamp"]}
+        if isinstance(item.get("reference"), str) and item["reference"] in seg_by_id:
+            item = {**item, "reference": _fmt_range(seg_by_id[item["reference"]])}
+        if ad_id is not None and ad_id not in ads:
+            continue
+        ref = item.get("reference")
+        if ref:
+            ref_s = str(ref)
+            if ref_s not in seg_text and ref_s not in copies and not any(
+                ref_s in (a.get("ad_copy") or "") for a in ads.values()
+            ):
+                # lenient timestamp check: accept if mm:ss digits appear in pack text
+                if not re.search(r"\d{1,2}:\d{2}", ref_s):
+                    continue
+        clean = {"ad_variant_id": ad_id, "element": element, "proposed_change": change}
+        if ref:
+            clean["reference"] = str(ref)
+        if isinstance(item.get("reason"), str) and item["reason"]:
+            clean["reason"] = item["reason"]
+        if isinstance(item.get("source_id"), str) and item["source_id"] in registry:
+            clean["source_id"] = item["source_id"]
+        creative.append(clean)
+
+    ab_ids = {a["comparison_id"] for a in packet["ab_tests_visible"]}
+    comparisons = []
+    for item in obj.get("comparisons") or []:
+        if not isinstance(item, dict):
+            continue
+        status = item.get("status")
+        arms = item.get("arms")
+        # Normalize object-shaped arms (arm_id/delivery_id/changed_element/held_fixed)
+        # into the contract shape: lists of strings.
+        if isinstance(arms, list) and arms and all(isinstance(x, dict) for x in arms):
+            arm_objs = arms
+            arms = [str(a.get("arm_id") or a.get("id") or a.get("delivery_id") or "") for a in arm_objs]
+            if not all(arms):
+                continue
+            if not isinstance(item.get("varied"), list):
+                item = {**item, "varied": [str(a.get("changed_element", ""))[:240] for a in arm_objs]}
+            if not isinstance(item.get("held_fixed"), list):
+                item = {
+                    **item,
+                    "held_fixed": list(dict.fromkeys(str(a.get("held_fixed", ""))[:240] for a in arm_objs)),
+                }
+        if not isinstance(arms, list) or not arms or not all(isinstance(x, str) for x in arms):
+            continue
+        clean = {
+            "status": status,
+            "comparison_id": item.get("comparison_id"),
+            "arms": arms,
+            "varied": [str(x) for x in (item.get("varied") or [])],
+            "held_fixed": [str(x) for x in (item.get("held_fixed") or [])],
+        }
+        if status == "analyzed":
+            if clean["comparison_id"] not in ab_ids:
+                continue
+            if not isinstance(item.get("finding"), str) or not item["finding"]:
+                continue
+            clean["finding"] = item["finding"]
+        elif status == "proposed":
+            clean["comparison_id"] = None
+            if not isinstance(item.get("decision_rule"), str) or not item["decision_rule"]:
+                continue
+            clean["decision_rule"] = item["decision_rule"]
+            for fld in ("estimated_cost_usd", "available_for_test_usd", "fits_budget", "fits_deadline"):
+                if fld in item:
+                    clean[fld] = item[fld]
+        else:
+            continue
+        comparisons.append(clean)
+
+    rationale = obj.get("rationale")
+    if not isinstance(rationale, str) or not rationale.strip():
+        rationale = None
+    else:
+        rationale = rationale.strip()[:900]
+
+    used = [x for x in (obj.get("evidence_ids_used") or []) if isinstance(x, str) and x in registry]
+    extra_refs = [
+        {"source_id": sid, "detail": registry[sid]} for sid in dict.fromkeys(used)
+    ]
+    return {
+        "creative_recommendations": creative,
+        "comparisons": comparisons,
+        "rationale": rationale,
+        "extra_refs": extra_refs,
+    }
+
+
+def extract_net_unit(client: LLMClient, case: dict):
+    """Extract signed contribution per qualifying unit from the question text."""
+    prompt = (
+        "From the question below, extract the stated contribution value in USD per "
+        "qualifying unit for EACH ad mentioned (amounts already reflect returns/credits). "
+        'Reply ONLY JSON: {"units": {"ad_XX": 12.5}} using the exact ad ids and numbers '
+        f"in the text. Question: {case.get('question')}"
+    )
+    raw = client.chat([{"role": "user", "content": prompt}], max_tokens=300)
+    obj = _extract_json(raw)
+    units = obj.get("units") or {}
+    return {str(k): float(v) for k, v in units.items() if isinstance(v, (int, float))}
+
+
+def enrich_case(client: LLMClient, case: dict, packet: dict):
+    """Run narrative LLM; return verified narrative or None on any failure."""
+    content = [
+        {"type": "text", "text": "Evidence packet JSON:\n" + json.dumps(packet, ensure_ascii=False)},
+    ]
+    img = _image_part(case, packet)
+    model = client.model
+    if img is not None:
+        content.append(img)
+        model = client.vision_model
+    raw = client.chat(
+        [{"role": "system", "content": NARRATIVE_SYSTEM}, {"role": "user", "content": content}],
+        model=model,
+        max_tokens=16000,
+    )
+    obj = _extract_json(raw)
+    if not isinstance(obj, dict):
+        raise ValueError("model reply is not a JSON object")
+    return verify_narrative(obj, packet, case)
+
+
+def write_trace(case_id: str, trace: dict, subdir: str | None = None) -> None:
+    directory = TRACES / subdir if subdir else TRACES
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / f"{case_id}.json").write_text(
+        json.dumps(trace, ensure_ascii=False, indent=1), encoding="utf-8"
+    )

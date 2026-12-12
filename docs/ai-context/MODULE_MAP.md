@@ -6,13 +6,15 @@
 > Numbers measured 2026-12-12 from the files on disk. Re-measure after every
 > implementation phase and update this file in the same change (Doc Trigger).
 
-## agent — Python 3 stdlib (sqlite3, csv, json) · 439 lines
+## agent — Python 3 stdlib (sqlite3, csv, json) · 588 lines
 
-### `code/main.py` — 439 lines
+### `code/main.py` — 588 lines
 
 | File | Lines | Role |
 |---|---:|---|
-| `code/main.py` | 439 | Phase 1+2 done: evidence loaders, metric engine (270/270 sample metrics), greedy solver with shared scope caps + effective ad caps (37/37 sample allocations), row builder. Scored run + LLM layer = Phase 3. |
+| `code/main.py` | 588 | Entry point + Phase 1/2 core (loaders, metrics, solver, row builder) + Phase 3 CLI (`--smoke-llm`, `--sample-e2e`, `--run` resumable). |
+| `code/agent_layer.py` | 429 | Phase 3: evidence packet (briefs/AB/ads/segments), NVIDIA LLM client (env config, budget guard, usage accounting), narrative verifier + normalization, net-unit extraction, sanitized traces. |
+| `code/writer.py` | 41 | CSV writer: exact header, LF, UTF-8, compact single-line JSON cells. |
 
 ## evaluator — Python 3 stdlib · 0 lines
 

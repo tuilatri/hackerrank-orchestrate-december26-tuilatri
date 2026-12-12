@@ -7,7 +7,9 @@
 | Suite | Count | Source |
 |---|---:|---|
 | Test files under `code/` (`test_*.py` / `*_test.py`) | 0 | `Get-ChildItem -Recurse -Include test_*.py,*_test.py code` |
-| Non-empty lines in `code/main.py` | 439 | Python `splitlines()` over the file (Phase 1+2 metric engine + solver/writer) |
+| Non-empty lines in `code/main.py` | 588 | Python `splitlines()` over the file (Phase 1+2 core + Phase 3 CLI) |
+| Non-empty lines in `code/agent_layer.py` | 429 | same measurement (Phase 3 packet/LLM/verifier) |
+| Non-empty lines in `code/writer.py` | 41 | same measurement (CSV writer) |
 | Non-empty lines in `code/evaluation/main.py` | 0 | same measurement |
 | Scored requests in `dataset/marketing_requests.csv` | 500 | CSV row count (minus header) |
 | Sample requests with worked outputs | 37 | `sample_marketing_requests.csv` / `sample_output.csv` row counts |
@@ -30,6 +32,10 @@ node scripts/doc-truth.mjs       # docs numbers vs reality only
 python code/main.py --sample-metrics
 python code/main.py --sample-alloc
 python code/main.py --sample-rows
+# Phase 3 (exists): LLM smoke (1 call), sample end-to-end (37 calls, allocations must stay 37/37), scored run
+python code/main.py --smoke-llm
+python code/main.py --sample-e2e
+python code/main.py --run            # 500 scored -> .\output.csv (resumable via code/traces/)
 # PLANNED commands (do not exist until the roadmap phases land — do not report them as passing)
 python code/main.py --sample     # run the 37 sample requests end-to-end (Phase 2)
 python code/main.py              # full scored run -> .\output.csv (500 rows)
