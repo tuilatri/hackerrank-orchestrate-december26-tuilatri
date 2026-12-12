@@ -46,6 +46,7 @@ Thumbs.db
 # Generated only by running the solution; submit via HackerRank upload slots.
 # dataset/ kickoff inputs stay TRACKED and read-only — do not ignore them.
 /output.csv
+/submission/
 /code.zip
 /chat_transcript.zip
 /agent-trace.zip
