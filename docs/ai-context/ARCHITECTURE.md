@@ -63,7 +63,7 @@ All kickoff inputs are read-only (`AGENTS.md` rule). Measured 2026-12-12:
 | `dataset/ads.sqlite` → `ads` | 221 | `ad_id`; `ad_source` separates campaign vs peer ads |
 | `dataset/ab_tests.sqlite` → `ab_tests` | 210 | `comparison_id` + `arm_id` + `delivery_id` |
 | `dataset/video_segment_metrics.sqlite` | 594 | `segment_report_id`, by `delivery_id` + timestamp window |
-| `dataset/media/` | 88 files (`.jpg`, `.mp4`) | referenced by `ads.media_path` |
+| `dataset/media/` | 88 files (`.jpg`, `.mp4`, 22,33 MB total, max 3,6 MB) | referenced by `ads.media_path`; **tracked via Git LFS** (`.gitattributes`, patterns `dataset/media/**/*.mp4|jpg`) — clones need `git lfs pull`; history before the LFS commit keeps plain blobs (no history rewrite, by design) |
 
 Join path (per `problem_statement.md`): request → `case_id` scopes →
 `scope_id` deliveries → `ad_id` catalog; each delivery ID joins its own
