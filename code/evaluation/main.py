@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import sqlite3
 import sys
 from collections import Counter
@@ -25,6 +26,7 @@ CODE = ROOT / "code"
 DATASET = ROOT / "dataset"
 sys.path.insert(0, str(CODE))
 
+import agent_layer  # noqa: E402
 import main as agent_main  # noqa: E402
 
 # Client counters printed by the final scored run (2026-12-12). Per-case
@@ -110,7 +112,8 @@ def evaluate() -> int:
     scope_caps = {}
     verdicts: dict[str, tuple[bool, list[str], dict]] = {}
     trace_stats = Counter()
-    trace_calls = trace_tokens = 0
+    trace_calls = trace_tokens = trace_tin = trace_tout = 0
+    trace_split_count = 0
     traces_dir = CODE / "traces"
     try:
         for case_id in sorted(requests):
@@ -128,6 +131,10 @@ def evaluate() -> int:
                 trace_stats[str(trace.get("model"))] += 1
                 trace_calls += int(trace.get("calls_delta", 0))
                 trace_tokens += int(trace.get("tokens_delta", 0))
+                if "tokens_in_delta" in trace and "tokens_out_delta" in trace:
+                    trace_split_count += 1
+                    trace_tin += int(trace.get("tokens_in_delta", 0))
+                    trace_tout += int(trace.get("tokens_out_delta", 0))
                 if trace.get("fallback"):
                     trace_stats["fallback"] += 1
             else:
@@ -152,6 +159,7 @@ def evaluate() -> int:
 
             # --- recompute deterministic core ---
             metrics = agent_main.compute_case_metrics(case, cons)
+            agent_main.apply_family_b(case, metrics, cons)
             units = (trace or {}).get("extracted_units") or {}
             if units:
                 incentive = float(case["incentive_cost_usd"]) if case.get("incentive_cost_usd") else 0.0
@@ -238,6 +246,64 @@ def evaluate() -> int:
                 if ad is not None and ad not in ad_ids:
                     fails.append(f"creative ad_variant_id not in catalog: {ad}")
                     break
+                ref = cr.get("reference")
+                if ref and ad:
+                    # Independent existence check: the referenced window must be
+                    # covered by real segment intervals for this ad (merged union),
+                    # or the reference must appear verbatim in the ad copy.
+                    ts = re.findall(r"(\d+):(\d+(?:\.\d+)?)", str(ref))
+                    if len(ts) >= 2:
+                        def _sec(mm_ss):
+                            return int(mm_ss[0]) * 60 + float(mm_ss[1])
+                        w0, w1 = _sec(ts[0]), _sec(ts[1])
+                        intervals = []
+                        delivs = [x[0] for x in cons["delivery"].execute(
+                            "SELECT delivery_id FROM delivery_report WHERE ad_id=?", (ad,)).fetchall()]
+                        if delivs:
+                            scon = _con("video_segment_metrics.sqlite")
+                            try:
+                                ph = ",".join("?" * len(delivs))
+                                for s in scon.execute(
+                                    f"SELECT segment_start_ms,segment_end_ms FROM video_segment_metrics WHERE delivery_id IN ({ph})",
+                                    delivs,
+                                ).fetchall():
+                                    intervals.append((s[0] / 1000.0, s[1] / 1000.0))
+                            finally:
+                                scon.close()
+                        intervals.sort()
+                        merged = []
+                        for a, b in intervals:
+                            if merged and a <= merged[-1][1] + 0.35:
+                                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+                            else:
+                                merged.append((a, b))
+                        covered = any(a - 0.35 <= w0 and w1 <= b + 0.35 for a, b in merged)
+                        acon = _con("ads.sqlite")
+                        try:
+                            copy_row = acon.execute("SELECT ad_copy FROM ads WHERE ad_id=?", (ad,)).fetchone()
+                        finally:
+                            acon.close()
+                        in_copy = bool(copy_row and str(ref) in (copy_row[0] or ""))
+                        if not in_copy and not covered:
+                            fails.append(f"creative reference not backed by segments/copy: {str(ref)[:60]}")
+                            break
+            # Priced-test fields must be present when the question/reason prices a test.
+            signed = agent_layer.signed_reasons(
+                cons["limits"], sorted(scope_caps.get(case_id, {}).keys()) or
+                [r["scope_id"] for r in cons["scopes"].execute(
+                    "SELECT scope_id FROM case_scopes WHERE case_id=? AND eligible=1", (case_id,)).fetchall()],
+                case["as_of"],
+            )
+            priced = agent_layer.parse_test_price(case.get("question") or "") or any(
+                agent_layer.parse_reason_price(t) for t in signed
+            )
+            if priced:
+                for c in parsed["comparisons_json"]:
+                    if c.get("status") == "proposed" and (
+                        "estimated_cost_usd" not in c or "fits_budget" not in c
+                    ):
+                        fails.append("priced test but proposed comparison lacks cost fields")
+                        break
             if not (row.get("rationale") or "").strip():
                 fails.append("rationale empty")
             if trace is not None:
@@ -292,6 +358,11 @@ def evaluate() -> int:
     n = len(requests)
     models = {k: v for k, v in trace_stats.items() if k != "fallback"}
     total_tokens_traces = trace_tokens
+    if trace_split_count and trace_split_count >= sum(models.values()):
+        RUN_TOKENS_IN, RUN_TOKENS_OUT = trace_tin, trace_tout
+        split_source = "summed from per-case trace tokens_in_delta/tokens_out_delta fields"
+    else:
+        split_source = "recorded client counters from the final run stdout (legacy traces without split fields)"
     lines = []
     lines.append("# Token Usage and Cost Analysis — final scored run")
     lines.append("")
@@ -309,7 +380,7 @@ def evaluate() -> int:
     lines.append("")
     lines.append(f"- total calls: {trace_calls} (cross-checked: trace calls_delta sum = {trace_calls})")
     lines.append(f"- total tokens: {RUN_TOKENS_IN + RUN_TOKENS_OUT} (traces combined-delta sum = {total_tokens_traces}; "
-                 "in/out split from the run client's own counters recorded at run time)")
+                 f"in/out split source: {split_source})")
     if n:
         lines.append(f"- average calls per request: {trace_calls / n:.3f}")
         lines.append(f"- average tokens per request: {(RUN_TOKENS_IN + RUN_TOKENS_OUT) / n:.2f} "

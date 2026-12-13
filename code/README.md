@@ -11,11 +11,12 @@ available at each case's `as_of` cutoff.
 - Kickoff inputs under `../dataset/` (read-only): request CSVs, campaign
   briefs, SQLite reports, ad catalog and media.
 - For the LLM narrative layer (`--run`, `--sample-e2e`): copy `.env.example`
-  at the repo root to `.env` and set `NVIDIA_API_KEY` (NVIDIA build key with
-  Public API Endpoints enabled). Model defaults to
-  `thinkingmachines/inkling-2-mini` (image+text in, text out) via
+  (shipped at the root of this archive; also kept at the repo root) to `.env`
+  in the parent directory of `code/` and set `NVIDIA_API_KEY` (NVIDIA build
+  key with Public API Endpoints enabled). Model defaults to
+  `nvidia/nemotron-3.5-super-vl-120b-a12b` (image+text in, text out) via
   `NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1`. Deterministic modes
-  (`--sample-*`, evaluator) need no key.
+  (`--sample-*`, evaluator) need no key. Never commit or ship a filled `.env`.
 
 ## Reproduce
 
@@ -54,7 +55,7 @@ python code/evaluation/main.py
    then effective ad cap, then remaining budget; unsupported spend stays
    `unallocated_budget_usd` (proposed-test costs are never deducted from it).
 4. **LLM narrative layer** (`agent_layer.py`) — sends the tool-built evidence
-   packet to inkling-2-mini and collects only narrative fields
+   packet to the configured NVIDIA model and collects only narrative fields
    (creative recommendations, comparisons, rationale, evidence ids) plus,
    for net_value cases without `outcome_value_usd`, a unit-value extraction
    that code then recomputes deterministically. A strict verifier rejects
@@ -78,7 +79,7 @@ python code/evaluation/main.py
   can force the deterministic fallback for individual cases. A rerun of
   `--run` reuses completed per-case traces, so only missing cases re-call.
 - Final scored run usage: see `evaluation/usage_report.md` (single model:
-  `thinkingmachines/inkling-2-mini`, 516 calls, 1,506,088 tokens total;
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`, 1589 calls, 10,498,426 tokens total;
   free prototype endpoint, $0.00 estimated cost, $20 budget guard configured).
 
 ## Layout

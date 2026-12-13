@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -124,7 +125,11 @@ def compute_case_metrics(case: dict, cons: dict, eligible_only: bool = True) -> 
                 oc_states.append(st)
                 oc_rows.append((cnt, row))
                 if row is not None:
-                    evidence.append((row["report_id"], "outcome"))
+                    if cnt is None:
+                        detail = f"{event}: pending (settles {row['settles_on']}), spend ${d['spend_usd']} in {scope['scope_id']}"
+                    else:
+                        detail = f"{event}: {cnt} qualifying outcomes reported {row['reported_on']} (spend ${d['spend_usd']} in {scope['scope_id']})"
+                    evidence.append((row["report_id"], "outcome", detail))
             oc_status = _pool(oc_states)
             outcomes = None
             if oc_status == "confirmed":
@@ -161,7 +166,13 @@ def compute_case_metrics(case: dict, cons: dict, eligible_only: bool = True) -> 
                 )
                 sec_states.append(st)
                 if _row is not None:
-                    evidence.append((_row["report_id"], "secondary"))
+                    if num is None:
+                        sdetail = f"{sec_metric}: pending (settles {_row['settles_on']}) in {scope['scope_id']}"
+                    elif den:
+                        sdetail = f"{sec_metric}: {num}/{den} = {100.0 * num / den:.2f}% window {_row['window_days']}d reported {_row['reported_on']}"
+                    else:
+                        sdetail = f"{sec_metric}: unavailable denominator in {scope['scope_id']}"
+                    evidence.append((_row["report_id"], "secondary", sdetail))
                 if st == "confirmed":
                     nums += num
                     dens += den
@@ -198,6 +209,10 @@ def compute_case_metrics(case: dict, cons: dict, eligible_only: bool = True) -> 
                 entry["qualifying_outcomes"] = outcomes
             entry["_evidence"] = list(dict.fromkeys(evidence))
             entry["_scope_evidence"] = scope["scope_id"]
+            entry["_scope_detail"] = (
+                f"eligible scope {scope['scope_id']} ({scope['region']}, {scope['audience']}, "
+                f"cap ${scope['max_spend_usd']})"
+            )[:220]
             results.append(entry)
     return results
 
@@ -254,6 +269,28 @@ def solve_case(case: dict, metrics: list[dict], cons: dict) -> dict:
             spend = m.get("spend_usd") or 0
             return (-(v / spend) if spend else float("-inf"), m["ad_variant_id"], m["scope"]["scope_id"])
         return (-v, m["ad_variant_id"], m["scope"]["scope_id"])
+
+    # Family-B reservation projection: at most one full-budget booking, only if positive.
+    projected = [m for m in metrics if m["primary"]["status"] == "projected"]
+    if projected:
+        passers = [
+            m for m in projected
+            if m["primary"]["value"] is not None and m["primary"]["value"] > 0
+            and m["secondary"]["status"] == "confirmed"
+            and m["secondary"]["meets_limit"] is True
+        ]
+        if not passers:
+            return {"allocations": [], "unallocated_budget_usd": _amount(budget)}
+        best = sorted(passers, key=lambda m: (-m["primary"]["value"], m["ad_variant_id"], m["scope"]["scope_id"]))[0]
+        amount = min(float(best.get("_reservation_usd") or budget), budget)
+        return {
+            "allocations": [{
+                "ad_variant_id": best["ad_variant_id"],
+                "scope": {"scope_id": best["scope"]["scope_id"]},
+                "allocation_usd": _amount(amount),
+            }],
+            "unallocated_budget_usd": _amount(round(budget - amount, 2)),
+        }
 
     candidates = [
         m for m in metrics
@@ -350,18 +387,17 @@ def build_row(case: dict, metrics: list[dict], solved: dict, narrative: dict | N
     ]
     refs, seen = [], set()
     for m in metrics:
-        for source_id, kind in m.get("_evidence", []):
+        for ev in m.get("_evidence", []):
+            source_id, kind = ev[0], ev[1]
             if source_id in seen:
                 continue
             seen.add(source_id)
-            refs.append({
-                "source_id": source_id,
-                "detail": f"{kind} report supporting {m['ad_variant_id']} in {m['_scope_evidence']}",
-            })
+            detail = ev[2] if len(ev) > 2 else f"{kind} report supporting {m['ad_variant_id']} in {m['_scope_evidence']}"
+            refs.append({"source_id": source_id, "detail": detail})
         sid = m["_scope_evidence"]
         if sid not in seen:
             seen.add(sid)
-            refs.append({"source_id": sid, "detail": f"eligible scope {sid} for case {case['case_id']}"})
+            refs.append({"source_id": sid, "detail": m.get("_scope_detail") or f"eligible scope {sid} for case {case['case_id']}"})
     if narrative:
         for extra in narrative.get("extra_refs") or []:
             if extra["source_id"] not in seen:
@@ -482,6 +518,65 @@ def validate_samples() -> int:
     return 0 if matched and p_ok == matched and s_ok == matched else 1
 
 
+def _signed_net_terms(cons, scope_id, ad_id, as_of):
+    """(unit_usd, reservation_usd, limit_id, effective_on) from signed terms, or None.
+
+    Only rows whose reason says Signed and is not marked Not approved /
+    Provisional count; latest effective_on <= as_of wins per (scope, ad).
+    """
+    rows = cons["limits"].execute(
+        "SELECT limit_id,max_spend_usd,effective_on,reason FROM ad_limits"
+        " WHERE scope_id=? AND ad_id=? AND effective_on<=?"
+        " ORDER BY effective_on DESC, limit_id DESC",
+        (scope_id, ad_id, as_of),
+    ).fetchall()
+    for row in rows:
+        reason = row["reason"] or ""
+        low = reason.lower()
+        if "not approved" in low or "provisional" in low or "signed" not in low:
+            continue
+        m = (
+            re.search(r"contribution is \$(\d+(?:\.\d+)?) per qualifying order", reason, re.I)
+            or re.search(r"contribution \$(\d+(?:\.\d+)?) before incentive", reason, re.I)
+        )
+        if m and row["max_spend_usd"] is not None:
+            return float(m.group(1)), float(row["max_spend_usd"]), row["limit_id"], row["effective_on"]
+    return None
+
+
+def _is_family_b(case: dict) -> bool:
+    q = (case.get("question") or "").lower()
+    return case.get("objective") == "net_value" and "project whole qualifying outcomes" in q
+
+
+def apply_family_b(case: dict, metrics: list[dict], cons: dict) -> int:
+    """Reservation-projection net_value (scored family B): deterministic, signed terms only."""
+    import math as _math
+    if not _is_family_b(case):
+        return 0
+    incentive = float(case["incentive_cost_usd"]) if case.get("incentive_cost_usd") else 0.0
+    applied = 0
+    for m in metrics:
+        if m["primary"]["name"] != "net_value":
+            continue
+        terms = _signed_net_terms(cons, m["scope"]["scope_id"], m["ad_variant_id"], case["as_of"])
+        outcomes, spend = m.get("qualifying_outcomes"), m.get("spend_usd")
+        if not terms or outcomes is None or not spend:
+            continue
+        unit, reservation, limit_id, effective_on = terms
+        projected_outcomes = _math.floor(reservation * outcomes / spend)
+        projected_net = round(projected_outcomes * (unit - incentive) - reservation, 2)
+        m["primary"] = {"name": "net_value", "value": projected_net, "unit": "USD", "status": "projected"}
+        m["_reservation_usd"] = reservation
+        m["_projected_outcomes"] = projected_outcomes
+        m["_evidence"] = list(m.get("_evidence") or []) + [
+            (limit_id, "ad limit",
+             f"signed terms effective {effective_on}: contribution ${unit}/order, reservation ${reservation:g} for {m['ad_variant_id']} in {m['scope']['scope_id']}")
+        ]
+        applied += 1
+    return applied
+
+
 def _apply_net_units(metrics: list[dict], units: dict, incentive: float) -> int:
     applied = 0
     for m in metrics:
@@ -506,17 +601,24 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
     """Full per-case pipeline: metrics -> (optional net extraction) -> solver -> narrative -> row."""
     metrics = compute_case_metrics(case, cons)
     extracted: dict = {}
-    calls0 = tokens0 = 0
+    calls0 = tokens0 = tokens_in0 = tokens_out0 = 0
     if client is not None:
-        calls0, tokens0 = client.calls, client.tokens_in + client.tokens_out
+        calls0 = client.calls
+        tokens_in0, tokens_out0 = client.tokens_in, client.tokens_out
+        tokens0 = tokens_in0 + tokens_out0
     fallback = False
     if use_llm and client is not None and case["objective"] == "net_value" and not case.get("outcome_value_usd"):
-        try:
-            extracted = agent_layer.extract_net_unit(client, case)
-            incentive = float(case["incentive_cost_usd"]) if case.get("incentive_cost_usd") else 0.0
-            _apply_net_units(metrics, extracted, incentive)
-        except Exception:
-            extracted = {}
+        incentive = float(case["incentive_cost_usd"]) if case.get("incentive_cost_usd") else 0.0
+        if not apply_family_b(case, metrics, cons):
+            ad_ids = sorted({m["ad_variant_id"] for m in metrics})
+            brief_text = agent_layer.brief_map().get(case["campaign_id"], {}).get("text")
+            for _attempt in range(2):
+                try:
+                    extracted = agent_layer.extract_net_unit(client, case, ad_ids=ad_ids, brief_text=brief_text)
+                except Exception:
+                    extracted = {}
+                if extracted and _apply_net_units(metrics, extracted, incentive):
+                    break
     solved = solve_case(case, metrics, cons)
     narrative = None
     if use_llm and client is not None:
@@ -526,6 +628,13 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
         except Exception:
             narrative = None
             fallback = True
+    if narrative:
+        scope_ids = sorted({m["scope"]["scope_id"] for m in metrics})
+        agent_layer.apply_priced_fields(
+            narrative.get("comparisons") or [], case.get("question") or "",
+            solved["unallocated_budget_usd"],
+            reason_texts=agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"]),
+        )
     row = build_row(case, metrics, solved, narrative)
     trace = {
         "case_id": case["case_id"],
@@ -535,6 +644,8 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
         "model": client.model if client is not None else None,
         "calls_delta": (client.calls - calls0) if client is not None else 0,
         "tokens_delta": ((client.tokens_in + client.tokens_out) - tokens0) if client is not None else 0,
+        "tokens_in_delta": (client.tokens_in - tokens_in0) if client is not None else 0,
+        "tokens_out_delta": (client.tokens_out - tokens_out0) if client is not None else 0,
     }
     return row, trace
 
@@ -583,36 +694,82 @@ def validate_sample_e2e() -> int:
     return 0 if alloc_exact == 37 else 1
 
 
-def run_scored(limit: int | None = None) -> int:
+def _fallback_row_trace(case: dict, cons: dict, client, exc: Exception):
+    try:
+        metrics = compute_case_metrics(case, cons)
+        apply_family_b(case, metrics, cons)
+        solved = solve_case(case, metrics, cons)
+        row = build_row(case, metrics, solved)
+    except Exception:
+        row = {
+            "case_id": case["case_id"], "allocations_json": [],
+            "unallocated_budget_usd": float(case["budget_usd"]),
+            "decision_metrics_json": [], "creative_recommendations_json": [],
+            "comparisons_json": [], "evidence_refs_json": [],
+            "rationale": "Deterministic fallback after per-case failure.",
+        }
+    trace = {"case_id": case["case_id"], "row": row, "fallback": True,
+             "error": type(exc).__name__, "extracted_units": {}, "model": client.model,
+             "calls_delta": 0, "tokens_delta": 0, "tokens_in_delta": 0, "tokens_out_delta": 0}
+    return row, trace
+
+
+def _run_one(case: dict, client):
+    cons = get_cons()
+    try:
+        return run_case(case, cons, client, use_llm=True)
+    except Exception as exc:  # one bad case must never kill the 500 run
+        return _fallback_row_trace(case, cons, client, exc)
+    finally:
+        _close(cons)
+
+
+def run_scored(limit: int | None = None, workers: int = 4) -> int:
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    import time as _time
+
     cases = load_requests(DATASET / "marketing_requests.csv")
     if limit:
         cases = cases[:limit]
     client = agent_layer.LLMClient(agent_layer.load_env())
-    cons = get_cons()
-    rows, resumed, fallbacks = [], 0, 0
     traces_dir = agent_layer.TRACES
-    try:
-        for i, case in enumerate(cases, 1):
-            trace_path = traces_dir / f"{case['case_id']}.json"
-            if trace_path.exists():
-                traced = json.loads(trace_path.read_text(encoding="utf-8"))
-                if "row" in traced:
-                    rows.append(traced["row"])
-                    resumed += 1
-                    continue
-            row, trace = run_case(case, cons, client, use_llm=True)
-            agent_layer.write_trace(case["case_id"], trace)
-            fallbacks += int(trace["fallback"])
-            rows.append(row)
-            if i % 25 == 0:
-                print(f"progress {i}/{len(cases)} calls={client.calls} "
-                      f"tokens={client.tokens_in + client.tokens_out} fallbacks={fallbacks}", flush=True)
-    finally:
-        _close(cons)
+    rows_by_idx: dict[int, dict] = {}
+    tasks = []
+    resumed = 0
+    for idx, case in enumerate(cases):
+        trace_path = traces_dir / f"{case['case_id']}.json"
+        if trace_path.exists():
+            traced = json.loads(trace_path.read_text(encoding="utf-8"))
+            if "row" in traced:
+                rows_by_idx[idx] = traced["row"]
+                resumed += 1
+                continue
+        tasks.append((idx, case))
+    fallbacks, done = 0, 0
+    started = _time.time()
+    if tasks:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = {pool.submit(_run_one, case, client): idx for idx, case in tasks}
+            for fut in as_completed(futs):
+                idx = futs[fut]
+                row, trace = fut.result()
+                agent_layer.write_trace(trace["case_id"], trace)
+                rows_by_idx[idx] = row
+                fallbacks += int(trace["fallback"])
+                done += 1
+                if done % 25 == 0 or done == len(tasks):
+                    elapsed = _time.time() - started
+                    rate = done / elapsed if elapsed else 0
+                    eta_min = (len(tasks) - done) / rate / 60 if rate else -1
+                    print(f"progress {done}/{len(tasks)} new (resumed={resumed}) calls={client.calls} "
+                          f"tokens={client.tokens_in + client.tokens_out} fallbacks={fallbacks} "
+                          f"rate={rate:.2f} cases/s eta_remaining_min={eta_min:.1f}", flush=True)
+    rows = [rows_by_idx[i] for i in range(len(cases))]
     out = ROOT / "output.csv"
     writer.write_rows(rows, out)
     print(f"wrote {out} rows={len(rows)} resumed={resumed} fallbacks={fallbacks} "
-          f"calls={client.calls} tokens_in={client.tokens_in} tokens_out={client.tokens_out}")
+          f"calls={client.calls} tokens_in={client.tokens_in} tokens_out={client.tokens_out} "
+          f"elapsed_s={_time.time() - started:.0f}")
     return 0
 
 

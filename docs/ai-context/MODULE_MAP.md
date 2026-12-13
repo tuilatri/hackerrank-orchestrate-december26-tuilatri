@@ -6,23 +6,23 @@
 > Numbers measured 2026-12-12 from the files on disk. Re-measure after every
 > implementation phase and update this file in the same change (Doc Trigger).
 
-## agent — Python 3 stdlib (sqlite3, csv, json) · 588 lines
+## agent — Python 3 stdlib (sqlite3, csv, json) · 732 lines
 
-### `code/main.py` — 588 lines
+### `code/main.py` — 732 lines
 
 | File | Lines | Role |
 |---|---:|---|
-| `code/main.py` | 588 | Entry point + Phase 1/2 core (loaders, metrics, solver, row builder) + Phase 3 CLI (`--smoke-llm`, `--sample-e2e`, `--run` resumable). |
-| `code/agent_layer.py` | 429 | Phase 3: evidence packet (briefs/AB/ads/segments), NVIDIA LLM client (env config, budget guard, usage accounting), narrative verifier + normalization, net-unit extraction, sanitized traces. |
+| `code/main.py` | 732 | Entry point + Phase 1/2 core (loaders, metrics, solver, row builder) + Phase 3 CLI (`--smoke-llm`, `--sample-e2e`, `--run` resumable, 4-worker parallel) + review fixes (family-B net projection from signed ad_limits terms, net extraction retry, priced-test injection, specific evidence details, per-case failure isolation). |
+| `code/agent_layer.py` | 566 | Phase 3: evidence packet (briefs/AB/ads/segments), NVIDIA LLM client (env config, 429 backoff, budget guard, thread-safe usage accounting), narrative verifier + normalization + internal-word scrubbing, net-unit extraction, priced-test parser from question + signed reasons, sanitized traces with in/out token split. |
 | `code/writer.py` | 41 | CSV writer: exact header, LF, UTF-8, compact single-line JSON cells. |
 
-## evaluator — Python 3 stdlib · 301 lines
+## evaluator — Python 3 stdlib · 372 lines
 
-### `code/evaluation/main.py` — 301 lines
+### `code/evaluation/main.py` — 372 lines
 
 | File | Lines | Role |
 |---|---:|---|
-| `code/evaluation/main.py` | 301 | Phase 4 done: deterministic evaluator over output.csv (recompute + caps + evidence + traces), writes `evaluation/evaluation.md` (500 verdicts, 500/500 PASS) + `evaluation/usage_report.md`. |
+| `code/evaluation/main.py` | 372 | Phase 4 + review upgrades: deterministic evaluator (recompute incl. family-B, caps, evidence registry, priced-field and creative-reference coverage checks, trace cross-checks), writes `evaluation/evaluation.md` + `evaluation/usage_report.md` (token split summed from traces). |
 
 ## Repo layout (not counted by doc-truth)
 

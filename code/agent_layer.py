@@ -16,6 +16,7 @@ import base64
 import json
 import re
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -85,6 +86,7 @@ class LLMClient:
         self.calls = 0
         self.tokens_in = 0
         self.tokens_out = 0
+        self._lock = threading.Lock()
         self.max_calls = 1500
         self.max_tokens = 15_000_000
 
@@ -126,7 +128,12 @@ class LLMClient:
             except urllib.error.HTTPError as e:
                 last_err = e
                 if e.code in (429, 500, 502, 503) and attempt < 2:
-                    time.sleep(3 * (attempt + 1))
+                    retry_after = e.headers.get("Retry-After") if e.headers else None
+                    try:
+                        wait = float(retry_after) if retry_after else (30.0 if e.code == 429 else 10.0) * (attempt + 1)
+                    except ValueError:
+                        wait = 30.0 * (attempt + 1)
+                    time.sleep(min(wait, 180.0))
                     continue
                 raise RuntimeError(f"NVIDIA API HTTP {e.code}") from None
             except Exception as e:  # timeouts / network: bounded retry, no secret leakage
@@ -137,10 +144,11 @@ class LLMClient:
                 raise RuntimeError(f"NVIDIA API call failed: {type(e).__name__}") from None
         else:  # pragma: no cover
             raise RuntimeError(f"NVIDIA API call failed: {type(last_err).__name__}")
-        self.calls += 1
         usage = body.get("usage") or {}
-        self.tokens_in += int(usage.get("prompt_tokens") or 0)
-        self.tokens_out += int(usage.get("completion_tokens") or 0)
+        with self._lock:
+            self.calls += 1
+            self.tokens_in += int(usage.get("prompt_tokens") or 0)
+            self.tokens_out += int(usage.get("completion_tokens") or 0)
         try:
             content = body["choices"][0]["message"]["content"]
         except Exception:
@@ -179,9 +187,11 @@ def build_packet(case: dict, metrics: list[dict], solved: dict, cons: dict) -> d
     registry: dict[str, str] = {case["case_id"]: f"scored request {case['case_id']} budget/limit"}
     for m in metrics:
         sid = m["scope"]["scope_id"]
-        registry.setdefault(sid, f"eligible scope {sid}")
-        for source_id, kind in m.get("_evidence", []):
-            registry.setdefault(source_id, f"{kind} report for {m['ad_variant_id']} in {sid}")
+        registry.setdefault(sid, m.get("_scope_detail") or f"eligible scope {sid}")
+        for ev in m.get("_evidence", []):
+            source_id, kind = ev[0], ev[1]
+            detail = ev[2] if len(ev) > 2 else f"{kind} report for {m['ad_variant_id']} in {sid}"
+            registry.setdefault(source_id, detail)
 
     ad_ids = sorted({m["ad_variant_id"] for m in metrics})
     ads = {}
@@ -429,26 +439,171 @@ def verify_narrative(obj: dict, packet: dict, case: dict) -> dict:
     extra_refs = [
         {"source_id": sid, "detail": registry[sid]} for sid in dict.fromkeys(used)
     ]
-    return {
+    out = {
         "creative_recommendations": creative,
         "comparisons": comparisons,
         "rationale": rationale,
         "extra_refs": extra_refs,
     }
+    return _scrubbed(out)
 
 
-def extract_net_unit(client: LLMClient, case: dict):
-    """Extract signed contribution per qualifying unit from the question text."""
+_SCRUB = [
+    (re.compile(r"\bsolver\b", re.I), "allocation engine"),
+    (re.compile(r"\bpacket\b", re.I), "evidence set"),
+]
+
+
+def _scrubbed(value):
+    """Remove internal jargon (solver/packet) from model-facing output texts."""
+    if isinstance(value, str):
+        for pat, repl in _SCRUB:
+            value = pat.sub(repl, value)
+        return value
+    if isinstance(value, list):
+        return [_scrubbed(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _scrubbed(v) for k, v in value.items()}
+    return value
+
+
+def extract_net_unit(client: LLMClient, case: dict, ad_ids=None, brief_text=None):
+    """Extract signed contribution per qualifying unit from question (+brief).
+
+    Retry-friendly: caller may call again when the result is empty. Keys are
+    normalized to ad ids found in the key text; values accept $/, strings.
+    """
+    ids_txt = ", ".join(ad_ids or [])
     prompt = (
-        "From the question below, extract the stated contribution value in USD per "
-        "qualifying unit for EACH ad mentioned (amounts already reflect returns/credits). "
-        'Reply ONLY JSON: {"units": {"ad_XX": 12.5}} using the exact ad ids and numbers '
-        f"in the text. Question: {case.get('question')}"
+        "Extract the signed contribution value in USD per qualifying unit for EACH "
+        f"of these ads: {ids_txt} (amounts already reflect returns/credits). "
+        'Reply ONLY JSON: {"units": {"ad_XX": 12.5}} with exactly those ad ids as keys '
+        "and the numbers as stated in the text (strip $ and commas).\n"
+        f"Question: {case.get('question')}\nBrief excerpt: {_trunc(brief_text or '', 1500)}"
     )
-    raw = client.chat([{"role": "user", "content": prompt}], max_tokens=300)
+    raw = client.chat([{"role": "user", "content": prompt}], max_tokens=2000)
     obj = _extract_json(raw)
     units = obj.get("units") or {}
-    return {str(k): float(v) for k, v in units.items() if isinstance(v, (int, float))}
+    out = {}
+    for k, v in units.items():
+        m = re.search(r"ad_\d+", str(k))
+        if not m:
+            continue
+        try:
+            out[m.group(0)] = float(str(v).replace("$", "").replace(",", "").strip())
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+_PRICE_PATTERNS = [
+    re.compile(r"\$\s?(\d+(?:\.\d+)?)(?:\s+of\s+media)?\s*(?:-|–)?\s*per[- ]arm", re.I),
+    re.compile(r"\$\s?(\d+(?:\.\d+)?)(?:\s+of\s+media)?[^.]{0,30}for each arm", re.I),
+    re.compile(r"per[- ]arm[^.]{0,40}\$\s?(\d+(?:\.\d+)?)", re.I),
+    re.compile(r"for each arm[^.]{0,40}\$\s?(\d+(?:\.\d+)?)", re.I),
+]
+_FEE_PATTERNS = [
+    re.compile(r"one-time\s*\$\s?(\d+(?:\.\d+)?)[^.]{0,20}?(?:fee|charge)", re.I),
+    re.compile(r"\$\s?(\d+(?:\.\d+)?)\s*(?:setup\s*)?(?:one-time\s*)?(?:fee|charge)", re.I),
+    re.compile(r"(?:fee|charge)[^.]{0,30}\$\s?(\d+(?:\.\d+)?)", re.I),
+]
+
+
+def parse_test_price(question: str):
+    """Return (per_arm_usd, fee_usd) if the question prices a two-arm test."""
+    q = question or ""
+    per_arm = None
+    for pat in _PRICE_PATTERNS:
+        m = pat.search(q)
+        if m:
+            per_arm = float(m.group(1))
+            break
+    if per_arm is None:
+        return None
+    fee = 0.0
+    for pat in _FEE_PATTERNS:
+        m = pat.search(q)
+        if m:
+            fee = float(m.group(1))
+            break
+    return per_arm, fee
+
+
+def parse_reason_price(text: str):
+    """(per_arm, fee) from an ad_limits.reason text, or None.
+
+    Covers signed-clearance templates: "media floor is $22 for each arm",
+    "Media is $23 per arm with no setup charge", "readout setup is $6 once".
+    """
+    per_arm = None
+    m = re.search(r"\$(\d+(?:\.\d+)?)(?:\s+of\s+media)?\s*(?:for each arm|per arm)", text, re.I)
+    if m:
+        per_arm = float(m.group(1))
+    fee = 0.0
+    m = re.search(r"setup is \$(\d+(?:\.\d+)?)\s*once", text, re.I)
+    if m:
+        fee = float(m.group(1))
+    else:
+        m = re.search(r"\$(\d+(?:\.\d+)?)\s*(?:setup\s*)?(?:one-time\s*)?(?:fee|charge)", text, re.I)
+        if m:
+            fee = float(m.group(1))
+    if per_arm is None:
+        return None
+    return per_arm, fee
+
+
+def signed_reasons(limits_con, scope_ids, as_of) -> list:
+    """Latest signed, approved ad_limits reasons per (scope, ad) at cutoff.
+
+    Excludes rows containing 'not approved' or 'provisional' (quote traps).
+    """
+    if not scope_ids:
+        return []
+    ph = ",".join("?" * len(scope_ids))
+    rows = limits_con.execute(
+        "SELECT scope_id,ad_id,reason,effective_on,limit_id FROM ad_limits"
+        f" WHERE scope_id IN ({ph}) AND effective_on<=?"
+        " ORDER BY effective_on DESC, limit_id DESC",
+        (*scope_ids, as_of),
+    ).fetchall()
+    seen, out = set(), []
+    for r in rows:
+        key = (r["scope_id"], r["ad_id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        reason = r["reason"] or ""
+        low = reason.lower()
+        if "signed" in low and "not approved" not in low and "provisional" not in low:
+            out.append(reason)
+    return out
+
+
+def apply_priced_fields(comparisons: list, question: str, unallocated, reason_texts=None) -> int:
+    """Deterministically inject cost fields into proposed comparisons. Returns count injected.
+
+    Price sources in order: question text, then signed ad_limits reasons.
+    If signed reasons disagree on per-arm price, injection is skipped.
+    """
+    parsed = parse_test_price(question)
+    if not parsed and reason_texts:
+        found = {parse_reason_price(t) for t in reason_texts}
+        found.discard(None)
+        if len(found) == 1:
+            parsed = next(iter(found))
+    if not parsed:
+        return 0
+    per_arm, fee = parsed
+    estimated = round(2 * per_arm + fee, 2)
+    available = float(unallocated)
+    injected = 0
+    for c in comparisons or []:
+        if c.get("status") == "proposed" and "estimated_cost_usd" not in c:
+            c["estimated_cost_usd"] = int(estimated) if estimated == int(estimated) else estimated
+            c["available_for_test_usd"] = int(available) if available == int(available) else round(available, 2)
+            c["fits_budget"] = estimated <= available + 1e-9
+            injected += 1
+    return injected
 
 
 def enrich_case(client: LLMClient, case: dict, packet: dict):
