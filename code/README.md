@@ -79,8 +79,8 @@ python code/evaluation/main.py
   can force the deterministic fallback for individual cases. A rerun of
   `--run` reuses completed per-case traces, so only missing cases re-call.
 - Final scored run usage: see `evaluation/usage_report.md` (single model:
-  `nvidia/nemotron-3.5-super-vl-120b-a12b`, 1589 calls, 10,498,426 tokens total;
-  free prototype endpoint, $0.00 estimated cost, $20 budget guard configured).
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`, 1587 calls, 11,008,585 tokens total summed
+  from per-case traces; free prototype endpoint, $0.00 estimated cost, $20 budget guard configured).
 
 ## Layout
 

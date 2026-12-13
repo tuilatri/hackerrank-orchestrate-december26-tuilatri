@@ -25,9 +25,11 @@ ROOT = Path(__file__).resolve().parents[2]
 CODE = ROOT / "code"
 DATASET = ROOT / "dataset"
 sys.path.insert(0, str(CODE))
+sys.path.append(str(CODE / "evaluation"))
 
 import agent_layer  # noqa: E402
 import main as agent_main  # noqa: E402
+import independent_checks as indep  # noqa: E402
 
 # Client counters printed by the final scored run (2026-12-12). Per-case
 # traces store combined token deltas only; the in/out split below comes from
@@ -320,6 +322,11 @@ def evaluate() -> int:
                     except Exception:
                         fails.append("fits_deadline present but timing fields unreadable")
                     break
+            # --- independent checks (not derived from the agent's own solver) ---
+            fails += [f"[shared-cap] {m}" for m in indep.check_shared_cap(case, allocs)]
+            fails += [f"[placement] {m}" for m in indep.check_placement(case, allocs, metrics)]
+            fails += [f"[rationale] {m}" for m in indep.check_rationale_consistency(case, allocs, row.get("rationale") or "")]
+            fails += [f"[benchmark] {m}" for m in indep.check_benchmark(case, parsed["evidence_refs_json"], row.get("rationale") or "")]
             if not (row.get("rationale") or "").strip():
                 fails.append("rationale empty")
             if trace is not None:
@@ -363,7 +370,9 @@ def evaluate() -> int:
                 f"creative={info['creative']} comparisons={info['comparisons']} fallback={info['fallback']}"
             )
         if ok:
-            lines.append("- checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass")
+            lines.append("- checks passed: schema; solver recomputation; metric equality; budget reconciliation; scope+ad caps; "
+                         "request-level shared cap; placement-required creative; rationale-vs-allocation consistency; "
+                         "reference-delivery benchmark verdict; evidence registry; comparison/creative shapes; trace")
         else:
             for f in fails:
                 lines.append(f"- FAIL: {f}")

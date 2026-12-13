@@ -87,6 +87,7 @@ class LLMClient:
         self.tokens_in = 0
         self.tokens_out = 0
         self._lock = threading.Lock()
+        self._tl = threading.local()
         self.max_calls = 1500
         self.max_tokens = 15_000_000
 
@@ -145,6 +146,9 @@ class LLMClient:
         else:  # pragma: no cover
             raise RuntimeError(f"NVIDIA API call failed: {type(last_err).__name__}")
         usage = body.get("usage") or {}
+        self._tl.calls = getattr(self._tl, "calls", 0) + 1
+        self._tl.tin = getattr(self._tl, "tin", 0) + int(usage.get("prompt_tokens") or 0)
+        self._tl.tout = getattr(self._tl, "tout", 0) + int(usage.get("completion_tokens") or 0)
         with self._lock:
             self.calls += 1
             self.tokens_in += int(usage.get("prompt_tokens") or 0)
@@ -154,6 +158,9 @@ class LLMClient:
         except Exception:
             raise RuntimeError("NVIDIA response missing choices[0].message.content") from None
         return content if isinstance(content, str) else json.dumps(content)
+
+    def thread_usage(self):
+        return (getattr(self._tl, "calls", 0), getattr(self._tl, "tin", 0), getattr(self._tl, "tout", 0))
 
     def smoke(self) -> dict:
         text = self.chat(
@@ -274,6 +281,19 @@ def build_packet(case: dict, metrics: list[dict], solved: dict, cons: dict) -> d
         "video_segments_visible": segments,
         "evidence_registry": registry,
     }
+    # request-text constraints already enforced on the allocations
+    import constraints as _c
+    shared = _c.parse_shared_cap(case.get("question"), case["as_of"])
+    if shared:
+        packet["enforced_shared_cap"] = shared
+    req_creative = _c.parse_placement_requirement(case.get("question"))
+    if req_creative:
+        packet["placement_requirement"] = req_creative
+    bench = _c.check_reference(case)
+    if bench:
+        packet["benchmark_check"] = {k: bench[k] for k in ("delivery_id", "usable", "reason")}
+        for r in bench["refs"]:
+            registry.setdefault(r["source_id"], r["detail"])
     return packet
 
 
@@ -308,7 +328,10 @@ NARRATIVE_SYSTEM = (
     "comparisons MUST contain one proposed entry for it, even when no completed test exists. "
     "If the question explicitly asks about creative, image, video, opening, copy or CTA, "
     "include at least one grounded creative_recommendation, unless the packet shows no "
-    "usable creative evidence at all."
+    "usable creative evidence at all. If the packet has benchmark_check, state its verdict "
+    "exactly (usable true/false) and never contradict it. If it has enforced_shared_cap, "
+    "the allocations already respect it: mention the cap and why unallocated budget remains. "
+    "If it has placement_requirement, name the funded ad that satisfies it."
 )
 
 

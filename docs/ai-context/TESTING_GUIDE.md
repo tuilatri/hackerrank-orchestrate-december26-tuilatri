@@ -7,11 +7,13 @@
 | Suite | Count | Source |
 |---|---:|---|
 | Test files under `code/` (`test_*.py` / `*_test.py`) | 0 | `Get-ChildItem -Recurse -Include test_*.py,*_test.py code` |
-| Non-empty lines in `code/main.py` | 780 | Python `splitlines()` over the file (Phase 1+2 core + Phase 3 CLI + review fixes) |
-| Non-empty lines in `code/agent_layer.py` | 752 | same measurement (Phase 3 packet/LLM/verifier + slot/feasibility fixes) |
+| Non-empty lines in `code/main.py` | 814 | Python `splitlines()` over the file (Phase 1+2 core + Phase 3 CLI + review fixes) |
+| Non-empty lines in `code/agent_layer.py` | 774 | same measurement (Phase 3 packet/LLM/verifier + slot/feasibility fixes) |
+| Non-empty lines in `code/constraints.py` | 123 | same measurement (request-text constraints) |
+| Non-empty lines in `code/evaluation/independent_checks.py` | 47 | same measurement (independent evaluator checks) |
 | Non-empty lines in `code/test_feasibility.py` | 128 | same measurement (priced-test feasibility) |
 | Non-empty lines in `code/writer.py` | 41 | same measurement (CSV writer) |
-| Non-empty lines in `code/evaluation/main.py` | 388 | same measurement (Phase 4 evaluator + review checks) |
+| Non-empty lines in `code/evaluation/main.py` | 397 | same measurement (Phase 4 evaluator + review checks) |
 | Scored requests in `dataset/marketing_requests.csv` | 500 | CSV row count (minus header) |
 | Sample requests with worked outputs | 37 | `sample_marketing_requests.csv` / `sample_output.csv` row counts |
 | Campaign briefs | 30 | files under `dataset/campaign_briefs/` |

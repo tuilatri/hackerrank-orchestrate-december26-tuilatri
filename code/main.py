@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 import agent_layer
+import constraints
 import test_feasibility
 import writer
 
@@ -242,6 +243,16 @@ def _amount(value):
     return int(value) if value == int(value) else value
 
 
+def placement_required_ad(case: dict, metrics: list[dict]):
+    """Ad id whose copy/media matches 'Placement approval requires ... to use X', else None."""
+    req = constraints.parse_placement_requirement(case.get("question"))
+    if not req:
+        return None
+    ad_ids = sorted({m["ad_variant_id"] for m in metrics})
+    best, _scores = constraints.match_placement_ads(req, ad_ids)
+    return best
+
+
 def solve_case(case: dict, metrics: list[dict], cons: dict) -> dict:
     """Phase 2 greedy solver over Phase 1 metrics.
 
@@ -300,7 +311,15 @@ def solve_case(case: dict, metrics: list[dict], cons: dict) -> dict:
         and m["secondary"]["status"] == "confirmed"
         and m["secondary"]["meets_limit"] is True
     ]
+    # Fix 2: placement approval names the creative that must ship; ads that do
+    # not carry it are not fundable for this request.
+    required_ad = placement_required_ad(case, metrics)
+    if required_ad:
+        candidates = [m for m in candidates if m["ad_variant_id"] == required_ad]
     candidates.sort(key=rank_key)
+    # Fix 1: a request-level shared cap across two ads (latest dated value).
+    shared = constraints.parse_shared_cap(case.get("question"), as_of)
+    group_left = shared["cap_usd"] if shared else None
 
     allocations, remaining = [], budget
     scope_left = dict(scope_caps)  # scope cap is SHARED across ads in the scope
@@ -314,9 +333,14 @@ def solve_case(case: dict, metrics: list[dict], cons: dict) -> dict:
         ad_cap, _limit_id = _ad_cap(cons["limits"], scope_id, m["ad_variant_id"], as_of)
         if ad_cap is not None:
             caps.append(ad_cap)
+        in_group = bool(shared) and m["ad_variant_id"] in shared["ads"]
+        if in_group:
+            caps.append(group_left)
         amount = min(caps)
         if amount <= 0:
             continue
+        if in_group:
+            group_left = round(group_left - amount, 2)
         allocations.append({
             "ad_variant_id": m["ad_variant_id"],
             "scope": {"scope_id": scope_id},
@@ -413,6 +437,19 @@ def build_row(case: dict, metrics: list[dict], solved: dict, narrative: dict | N
     )
     if narrative and narrative.get("rationale"):
         rationale = narrative["rationale"]
+    bench = constraints.check_reference(case)
+    if bench:
+        # Deterministic verdict wins over any model claim about the benchmark.
+        if not bench["usable"]:
+            rationale = " ".join(
+                s for s in re.split(r"(?<=[.!?])\s+", rationale)
+                if not re.search(r"\busable\b|\bbenchmark", s, re.I)
+            ).strip()
+        rationale = f"Benchmark verdict: {'usable' if bench['usable'] else 'not usable'}. {bench['reason']} {rationale}".strip()
+        for ref in bench["refs"]:
+            if ref["source_id"] not in seen:
+                seen.add(ref["source_id"])
+                refs.append(ref)
     return {
         "case_id": case["case_id"],
         "allocations_json": solved["allocations"],
@@ -604,8 +641,7 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
     extracted: dict = {}
     calls0 = tokens0 = tokens_in0 = tokens_out0 = 0
     if client is not None:
-        calls0 = client.calls
-        tokens_in0, tokens_out0 = client.tokens_in, client.tokens_out
+        calls0, tokens_in0, tokens_out0 = client.thread_usage()
         tokens0 = tokens_in0 + tokens_out0
     fallback = False
     if use_llm and client is not None and case["objective"] == "net_value" and not case.get("outcome_value_usd"):
@@ -690,10 +726,10 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
         "fallback": fallback,
         "extracted_units": extracted,
         "model": client.model if client is not None else None,
-        "calls_delta": (client.calls - calls0) if client is not None else 0,
-        "tokens_delta": ((client.tokens_in + client.tokens_out) - tokens0) if client is not None else 0,
-        "tokens_in_delta": (client.tokens_in - tokens_in0) if client is not None else 0,
-        "tokens_out_delta": (client.tokens_out - tokens_out0) if client is not None else 0,
+        "calls_delta": (client.thread_usage()[0] - calls0) if client is not None else 0,
+        "tokens_delta": ((client.thread_usage()[1] + client.thread_usage()[2]) - tokens0) if client is not None else 0,
+        "tokens_in_delta": (client.thread_usage()[1] - tokens_in0) if client is not None else 0,
+        "tokens_out_delta": (client.thread_usage()[2] - tokens_out0) if client is not None else 0,
     }
     return row, trace
 
