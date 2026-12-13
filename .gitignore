@@ -51,6 +51,7 @@ Thumbs.db
 /chat_transcript.zip
 /agent-trace.zip
 /agent-trace/
+/submission-stage/
 log.txt
 # Generated agent traces / rendered evidence (reports in code/evaluation/*.md stay tracked)
 code/traces/

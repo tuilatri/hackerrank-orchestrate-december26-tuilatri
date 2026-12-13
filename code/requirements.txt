@@ -1,0 +1,2 @@
+# No third-party packages: the solution uses only the Python 3.11+ standard library.
+# Optional: ffmpeg on PATH lets the agent show the model one frame of a video creative.

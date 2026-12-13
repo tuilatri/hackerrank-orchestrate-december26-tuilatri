@@ -4,8 +4,7 @@ Design: the LLM only *reads* the signed terms (free text) into a small JSON
 schema; every number and date that ends up in the output is then computed
 and validated by plain code, so the model cannot invent a deadline verdict.
 
-Drop this file next to main.py / agent_layer.py. See integration notes at the
-bottom of the file.
+It is imported by main.py (priced/timed test feasibility).
 """
 from __future__ import annotations
 
@@ -145,4 +144,3 @@ def apply_feasibility(comparisons: list, terms: dict, available_usd: float) -> i
 # Narrative prompt (agent_layer): add the sentence
 #   "If the question asks whether a test can be priced or can settle by a date,
 #    comparisons MUST contain one proposed entry for it, even when no completed test exists."
-# so cases such as case_138 and case_426 (currently comparisons = []) get a proposed test.

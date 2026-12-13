@@ -428,13 +428,30 @@ def build_row(case: dict, metrics: list[dict], solved: dict, narrative: dict | N
             if extra["source_id"] not in seen:
                 seen.add(extra["source_id"])
                 refs.append(extra)
-    n = len(solved["allocations"])
-    rationale = (
-        f"Fund {n} placement(s) ranked by {case['objective']} among eligible scopes whose "
-        f"primary and secondary metrics are confirmed at {case['as_of']} and pass the "
-        f"{case['secondary_operator']} {case['secondary_limit_pct']} secondary limit, within "
-        f"scope and ad caps; ${solved['unallocated_budget_usd']} remains unallocated."
-    )
+    by_key = {(m["ad_variant_id"], m["scope"]["scope_id"]): m for m in metrics}
+    parts = []
+    for a in solved["allocations"]:
+        m = by_key.get((a["ad_variant_id"], a["scope"]["scope_id"]))
+        if m:
+            p, sec = m["primary"], m["secondary"]
+            parts.append(
+                f"{a['ad_variant_id']} in {a['scope']['scope_id']} with ${a['allocation_usd']} "
+                f"({p['name']} {p['value']}, {sec['name']} {sec['value']}% vs limit {sec['operator']} {sec['limit']})"
+            )
+    n_fail = sum(1 for m in metrics if m["secondary"]["meets_limit"] is not True)
+    if parts:
+        rationale = (
+            f"Fund {'; '.join(parts)}. Chosen on {case['objective']} among eligible scopes whose primary and secondary "
+            f"metrics are confirmed at {case['as_of']} and meet the secondary limit, within scope and ad caps; "
+            f"{n_fail} candidate(s) failed or lacked a confirmed secondary result. "
+            f"${solved['unallocated_budget_usd']} stays unallocated because no further placement has supported capacity."
+        )
+    else:
+        rationale = (
+            f"No placement is funded: none of the eligible candidates has a confirmed primary result and a confirmed secondary "
+            f"result inside the {case['secondary_operator']} {case['secondary_limit_pct']} limit at {case['as_of']}. "
+            f"The full ${solved['unallocated_budget_usd']} stays unallocated until a result settles."
+        )
     if narrative and narrative.get("rationale"):
         rationale = narrative["rationale"]
     bench = constraints.check_reference(case)
@@ -635,6 +652,74 @@ def _apply_net_units(metrics: list[dict], units: dict, incentive: float) -> int:
     return applied
 
 
+def _backfill_refs(items: list, packet: dict) -> list:
+    """Evidence refs for backfilled creative items (segment / ad / peer ad ids)."""
+    refs = []
+    for it in items:
+        sid = it.get("source_id")
+        if not sid:
+            continue
+        detail = packet["evidence_registry"].get(sid)
+        if not detail:
+            detail = f"creative record {sid} cited for '{it.get('element')}' ({str(it.get('reference'))[:80]})"
+        refs.append({"source_id": sid, "detail": detail})
+    return refs
+
+
+def evidence_log(case: dict, metrics: list, packet: dict | None) -> dict:
+    """What the pipeline retrieved for this case (stored in the trace for the evaluator)."""
+    log = {
+        "brief_file": (packet or {}).get("brief_file"),
+        "eligible_scopes": sorted({m["scope"]["scope_id"] for m in metrics}),
+        "ads_in_metrics": sorted({m["ad_variant_id"] for m in metrics}),
+        "metric_report_ids": sorted({ev[0] for m in metrics for ev in m.get("_evidence", [])}),
+        "as_of": case["as_of"],
+    }
+    if packet:
+        log["ab_tests_visible"] = sorted({a["comparison_id"] for a in packet["ab_tests_visible"]})
+        log["video_segments_visible"] = [s["segment_report_id"] for s in packet["video_segments_visible"]]
+        log["registry_size"] = len(packet["evidence_registry"])
+    return log
+
+
+def refinalize_row(case: dict, trace: dict, cons: dict) -> dict:
+    """Idempotent final pass over a stored row: jargon scrub, creative backfill,
+    fallback-rationale rebuild and (for old traces) a reconstructed evidence log.
+
+    Used on resumed traces so one `--run` always yields the same final CSV.
+    """
+    row = agent_layer._scrubbed(trace["row"])
+    metrics = compute_case_metrics(case, cons)
+    apply_family_b(case, metrics, cons)
+    solved = {"allocations": row["allocations_json"], "unallocated_budget_usd": row["unallocated_budget_usd"]}
+    packet = agent_layer.build_packet(case, metrics, solved, cons)
+    added = []
+    if not row.get("creative_recommendations_json") and agent_layer.question_asks_creative(case):
+        added = agent_layer.backfill_creative(case, packet)
+        if added:
+            row["creative_recommendations_json"] = added
+            have = {r["source_id"] for r in row.get("evidence_refs_json") or []}
+            for ref in _backfill_refs(added, packet):
+                if ref["source_id"] not in have:
+                    row["evidence_refs_json"].append(ref)
+    if trace.get("fallback") and not row.get("comparisons_json"):
+        row["comparisons_json"] = agent_layer.backfill_comparison(case, row.get("creative_recommendations_json") or [])
+    if trace.get("fallback"):
+        # model narrative failed: replace the old generic text with the data-built rationale
+        narrative = {"creative_recommendations": row.get("creative_recommendations_json") or [],
+                     "comparisons": row.get("comparisons_json") or [], "extra_refs": []}
+        rebuilt = build_row(case, metrics, solved, narrative)
+        row["rationale"] = rebuilt["rationale"]
+        have = {r["source_id"] for r in row.get("evidence_refs_json") or []}
+        row["evidence_refs_json"] += [r for r in rebuilt["evidence_refs_json"] if r["source_id"] not in have]
+    if not trace.get("evidence_log"):
+        trace["evidence_log"] = evidence_log(case, metrics, packet)
+        trace["evidence_log_source"] = "reconstructed deterministically from the same loaders (trace predates retrieval logging)"
+    trace["row"] = row
+    trace["creative_backfilled"] = bool(added) or trace.get("creative_backfilled", False)
+    return row
+
+
 def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
     """Full per-case pipeline: metrics -> (optional net extraction) -> solver -> narrative -> row."""
     metrics = compute_case_metrics(case, cons)
@@ -719,8 +804,22 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
                 test_feasibility.apply_feasibility(
                     narrative["comparisons"], terms, solved["unallocated_budget_usd"]
                 )
+    backfilled = []
+    packet_for_log = locals().get("packet")
+    if use_llm and client is not None and packet_for_log is not None and not ((narrative or {}).get("creative_recommendations")):
+        backfilled = agent_layer.backfill_creative(case, packet_for_log)
+        if backfilled:
+            narrative = dict(narrative or {})
+            narrative["creative_recommendations"] = backfilled
+            narrative["extra_refs"] = list(narrative.get("extra_refs") or []) + _backfill_refs(backfilled, packet_for_log)
     row = build_row(case, metrics, solved, narrative)
     trace = {
+        "evidence_log": evidence_log(case, metrics, packet_for_log),
+        "creative_inspected": getattr(getattr(client, "_tl", None), "inspected", None) if client is not None else None,
+        "raw_model_reply": (getattr(client._tl, "raw", None) or "")[:8000] if client is not None else None,
+        "creative_backfilled": bool(backfilled),
+    }
+    trace.update({
         "case_id": case["case_id"],
         "row": row,
         "fallback": fallback,
@@ -730,7 +829,7 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
         "tokens_delta": ((client.thread_usage()[1] + client.thread_usage()[2]) - tokens0) if client is not None else 0,
         "tokens_in_delta": (client.thread_usage()[1] - tokens_in0) if client is not None else 0,
         "tokens_out_delta": (client.thread_usage()[2] - tokens_out0) if client is not None else 0,
-    }
+    })
     return row, trace
 
 
@@ -808,7 +907,7 @@ def _run_one(case: dict, client):
         _close(cons)
 
 
-def run_scored(limit: int | None = None, workers: int = 4) -> int:
+def run_scored(limit: int | None = None, workers: int = 4, redo_fallbacks: bool = False) -> int:
     from concurrent.futures import ThreadPoolExecutor, as_completed
     import time as _time
 
@@ -824,8 +923,15 @@ def run_scored(limit: int | None = None, workers: int = 4) -> int:
         trace_path = traces_dir / f"{case['case_id']}.json"
         if trace_path.exists():
             traced = json.loads(trace_path.read_text(encoding="utf-8"))
-            if "row" in traced:
-                rows_by_idx[idx] = traced["row"]
+            if redo_fallbacks and traced.get("fallback"):
+                trace_path.unlink()
+            elif "row" in traced:
+                fcons = get_cons()
+                try:
+                    rows_by_idx[idx] = refinalize_row(case, traced, fcons)
+                finally:
+                    _close(fcons)
+                trace_path.write_text(json.dumps(traced, ensure_ascii=False, indent=1), encoding="utf-8")
                 resumed += 1
                 continue
         tasks.append((idx, case))
@@ -871,6 +977,8 @@ def main(argv=None) -> int:
                         help="Phase 3: 37 samples through packet+LLM+verifier (allocs must stay exact)")
     parser.add_argument("--run", action="store_true",
                         help="Phase 3: scored run over marketing_requests.csv -> root output.csv (resumable)")
+    parser.add_argument("--redo-fallbacks", action="store_true",
+                        help="with --run: delete fallback traces first so those cases call the model again (needs a key)")
     parser.add_argument("--limit", type=int, default=None,
                         help="with --run: only first N scored cases")
     args = parser.parse_args(argv)
@@ -887,7 +995,7 @@ def main(argv=None) -> int:
     if args.sample_e2e:
         return validate_sample_e2e()
     if args.run:
-        return run_scored(limit=args.limit)
+        return run_scored(limit=args.limit, redo_fallbacks=args.redo_fallbacks)
     print("Phase 3 ready: --sample-metrics/--sample-alloc/--sample-rows/--smoke-llm/--sample-e2e/--run.",
           file=sys.stderr)
     return 2
