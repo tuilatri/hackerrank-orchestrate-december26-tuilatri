@@ -303,7 +303,9 @@ NARRATIVE_SYSTEM = (
     "\"arms\": [\"current opening\", \"order ahead shown first\"], \"varied\": [\"opening scene\"], "
     "\"held_fixed\": [\"Seattle audience\", \"copy\", \"CTA\", \"offer\", \"placement\"], "
     "\"decision_rule\": \"Switch if ...\"}. "
-    "arms/varied/held_fixed MUST be lists of strings, never objects."
+    "arms/varied/held_fixed MUST be lists of strings, never objects. "
+    "If the question asks whether a test can be priced or can settle by a date, "
+    "comparisons MUST contain one proposed entry for it, even when no completed test exists."
 )
 
 

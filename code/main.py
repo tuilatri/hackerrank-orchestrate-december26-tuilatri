@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 import agent_layer
+import test_feasibility
 import writer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -635,6 +636,22 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
             solved["unallocated_budget_usd"],
             reason_texts=agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"]),
         )
+        timed = [
+            t for t in agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"])
+            if "arm" in t.lower()
+        ]
+        if timed and client is not None and any(
+            c.get("status") == "proposed" for c in (narrative.get("comparisons") or [])
+        ):
+            try:
+                terms = test_feasibility.extract_test_terms(
+                    client, timed, case.get("question") or "", case["as_of"]
+                )
+                test_feasibility.apply_feasibility(
+                    narrative["comparisons"], terms, solved["unallocated_budget_usd"]
+                )
+            except Exception:
+                pass
     row = build_row(case, metrics, solved, narrative)
     trace = {
         "case_id": case["case_id"],

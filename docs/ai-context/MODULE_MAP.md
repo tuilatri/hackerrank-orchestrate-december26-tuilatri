@@ -6,14 +6,15 @@
 > Numbers measured 2026-12-12 from the files on disk. Re-measure after every
 > implementation phase and update this file in the same change (Doc Trigger).
 
-## agent — Python 3 stdlib (sqlite3, csv, json) · 732 lines
+## agent — Python 3 stdlib (sqlite3, csv, json) · 749 lines
 
-### `code/main.py` — 732 lines
+### `code/main.py` — 749 lines
 
 | File | Lines | Role |
 |---|---:|---|
-| `code/main.py` | 732 | Entry point + Phase 1/2 core (loaders, metrics, solver, row builder) + Phase 3 CLI (`--smoke-llm`, `--sample-e2e`, `--run` resumable, 4-worker parallel) + review fixes (family-B net projection from signed ad_limits terms, net extraction retry, priced-test injection, specific evidence details, per-case failure isolation). |
-| `code/agent_layer.py` | 566 | Phase 3: evidence packet (briefs/AB/ads/segments), NVIDIA LLM client (env config, 429 backoff, budget guard, thread-safe usage accounting), narrative verifier + normalization + internal-word scrubbing, net-unit extraction, priced-test parser from question + signed reasons, sanitized traces with in/out token split. |
+| `code/main.py` | 749 | Entry point + Phase 1/2 core (loaders, metrics, solver, row builder) + Phase 3 CLI (`--smoke-llm`, `--sample-e2e`, `--run` resumable, 4-worker parallel) + review fixes (family-B net projection from signed ad_limits terms, net extraction retry, priced-test injection, feasibility integration, specific evidence details, per-case failure isolation). |
+| `code/agent_layer.py` | 568 | Phase 3: evidence packet (briefs/AB/ads/segments), NVIDIA LLM client (env config, 429 backoff, budget guard, thread-safe usage accounting), narrative verifier + normalization + internal-word scrubbing, net-unit extraction, priced-test parser from question + signed reasons, sanitized traces with in/out token split. |
+| `code/test_feasibility.py` | 128 | Priced-test feasibility: LLM reads signed terms to JSON, code computes cost/result date/fits_deadline deterministically (integrated for timed cases). |
 | `code/writer.py` | 41 | CSV writer: exact header, LF, UTF-8, compact single-line JSON cells. |
 
 ## evaluator — Python 3 stdlib · 372 lines

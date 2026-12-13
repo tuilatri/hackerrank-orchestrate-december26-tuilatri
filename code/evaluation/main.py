@@ -375,8 +375,8 @@ def evaluate() -> int:
     for model, cnt in sorted(models.items()):
         lines.append(f"| NVIDIA (build.nvidia.com NIM) | {model} | {cnt} | {trace_calls} | {RUN_TOKENS_IN} | {RUN_TOKENS_OUT} | {RUN_TOKENS_IN + RUN_TOKENS_OUT} |")
     lines.append("")
-    lines.append("Per-model breakdown: only one model was used for the scored run "
-                 "(thinkingmachines/inkling-2-mini; 500 narrative calls + 16 net-value extraction calls).")
+    lines.append(f"Per-model breakdown: {len(models)} model(s) used for the scored run "
+                 f"({', '.join(sorted(str(m) for m in models))}; calls counted from traces).")
     lines.append("")
     lines.append(f"- total calls: {trace_calls} (cross-checked: trace calls_delta sum = {trace_calls})")
     lines.append(f"- total tokens: {RUN_TOKENS_IN + RUN_TOKENS_OUT} (traces combined-delta sum = {total_tokens_traces}; "

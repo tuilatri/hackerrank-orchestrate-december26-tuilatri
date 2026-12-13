@@ -52,7 +52,7 @@
     {
       "id": "python-compile",
       "cmd": "python",
-      "args": ["-m", "py_compile", "code/main.py", "code/agent_layer.py", "code/writer.py", "code/evaluation/main.py"],
+      "args": ["-m", "py_compile", "code/main.py", "code/agent_layer.py", "code/writer.py", "code/test_feasibility.py", "code/evaluation/main.py"],
       "cwd": ".",
       "tags": ["code"],
       "env": { "PYTHONUTF8": "1" }
