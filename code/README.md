@@ -46,9 +46,11 @@ Delete `code/traces/` (or use `--redo-fallbacks`) to regenerate narratives with 
    asks for one and the model returned none. `test_feasibility.py` and `agent_layer.evaluate_slots` compute
    test cost, delivery days and result date in code; the model only reads terms.
 5. **Traces** (`code/traces/case_N.json`): final row, `evidence_log` (brief, scopes, ads, report ids,
-   comparisons and segments visible), which creative the model was shown, the raw model reply (truncated),
-   token usage and flags (`fallback`, `creative_backfilled`). Traces made before logging existed carry a
-   deterministically reconstructed evidence log, marked as such.
+   comparisons and segments visible), token usage and flags (`fallback`, `creative_backfilled`).
+   Only cases regenerated after retrieval logging was added also carry `creative_inspected` and the
+   truncated `raw_model_reply`: these record the creative images/frames actually shown to the model.
+   Older traces carry an evidence log reconstructed deterministically from the same loaders, marked
+   `evidence_log_source: reconstructed`, and do not show what a model saw.
 
 ## Evaluator (`evaluation/`)
 

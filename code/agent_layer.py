@@ -221,14 +221,14 @@ def build_packet(case: dict, metrics: list[dict], solved: dict, cons: dict) -> d
 
     scope_ids = sorted({m["scope"]["scope_id"] for m in metrics})
     ab_tests, segments = [], []
-    deliv_ids = []
+    deliv_ids, deliv_ad = [], {}
     if scope_ids and "delivery" in cons:
         ph = ",".join("?" * len(scope_ids))
-        deliv_ids = [
-            r[0] for r in cons["delivery"].execute(
-                f"SELECT delivery_id FROM delivery_report WHERE scope_id IN ({ph})", scope_ids
-            ).fetchall()
-        ]
+        drows = cons["delivery"].execute(
+            f"SELECT delivery_id,ad_id FROM delivery_report WHERE scope_id IN ({ph})", scope_ids
+        ).fetchall()
+        deliv_ids = [r[0] for r in drows]
+        deliv_ad = {r[0]: r[1] for r in drows}
     if deliv_ids:
         ph = ",".join("?" * len(deliv_ids))
         con = _con("ab_tests.sqlite")
@@ -255,7 +255,7 @@ def build_packet(case: dict, metrics: list[dict], solved: dict, cons: dict) -> d
         try:
             srows = con.execute(
                 "SELECT segment_report_id,delivery_id,segment_start_ms,segment_end_ms,"
-                "playbacks_at_start,playbacks_at_end,cta_clicks FROM video_segment_metrics"
+                "playbacks_at_start,playbacks_at_end,cta_clicks,reported_on FROM video_segment_metrics"
                 f" WHERE delivery_id IN ({ph}) AND reported_on<=? ORDER BY segment_report_id LIMIT 60",
                 (*deliv_ids, case["as_of"]),
             ).fetchall()
@@ -263,7 +263,14 @@ def build_packet(case: dict, metrics: list[dict], solved: dict, cons: dict) -> d
             con.close()
         segments = [dict(r) for r in srows]
         for s in segments:
-            registry.setdefault(s["segment_report_id"], f"video segment for {s['delivery_id']}")
+            s["ad_id"] = deliv_ad.get(s["delivery_id"])
+            s["window"] = f"{_mmss(s['segment_start_ms'])}-{_mmss(s['segment_end_ms'])}"
+            registry.setdefault(
+                s["segment_report_id"],
+                f"{s['ad_id']} video segment {s['window']}: playbacks {s['playbacks_at_start']}"
+                f" -> {s['playbacks_at_end']}, {s['cta_clicks']} CTA clicks,"
+                f" delivery {s['delivery_id']} reported {s['reported_on']}",
+            )
 
     brief = brief_map().get(case["campaign_id"], {})
     packet = {
@@ -605,6 +612,12 @@ _SCRUB = [
     (re.compile(r"\b(?:the )?(?:evidence )?packet\b", re.I), "the evidence"),
     (re.compile(r"\bevidence set\b", re.I), "evidence"),
     (re.compile(r"\bmedia_path\b", re.I), "creative file"),
+    (re.compile(r"\bsolver_allocations\b", re.I), "the plan's allocations"),
+    (re.compile(r"\bsample_ok\s+false\b", re.I), "the sample requirement not met"),
+    (re.compile(r"\bsample_ok\s+true\b", re.I), "the sample requirement met"),
+    (re.compile(r"\bsample_ok\b", re.I), "the sample requirement"),
+    (re.compile(r"\bfeasible_exists\s+is\s+false\b", re.I), "no feasible slot exists"),
+    (re.compile(r"\bfeasible_exists\b", re.I), "a feasible slot"),
 ]
 
 

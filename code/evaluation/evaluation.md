@@ -1,6 +1,6 @@
 # Evaluation — HackerRank Orchestrate Dec-26 scored run
 
-- generated_at: 2026-12-13T09:16:34Z
+- generated_at: 2026-12-13T09:33:23Z
 - output.csv: 500 rows for 500 scored requests; header exact: True; LF/UTF-8 without BOM: True
 - verdicts: PASS 489 | PASS (warnings) 11 | FAIL 0
 - independence: metrics, eligibility, caps, evidence dates and comparison arms are recomputed by `evaluation/reference.py` straight from the SQLite files; the evaluator never imports the agent's metric engine or solver.
