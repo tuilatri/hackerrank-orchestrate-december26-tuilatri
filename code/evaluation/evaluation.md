@@ -1,15 +1,14 @@
 # Evaluation — HackerRank Orchestrate Dec-26 scored run
 
-- generated_at: 2026-12-13T08:47:49Z
+- generated_at: 2026-12-13T09:16:34Z
 - output.csv: 500 rows for 500 scored requests; header exact: True; LF/UTF-8 without BOM: True
-- verdicts: PASS 473 | PASS (warnings) 27 | FAIL 0
+- verdicts: PASS 489 | PASS (warnings) 11 | FAIL 0
 - independence: metrics, eligibility, caps, evidence dates and comparison arms are recomputed by `evaluation/reference.py` straight from the SQLite files; the evaluator never imports the agent's metric engine or solver.
 - axes: EVIDENCE (ids/cutoff/scope/trace) · REASONING (metrics, claims in comparisons, test design, creative references) · DECISION (eligibility, secondary limit, caps, budget, optimality, coverage of what was asked)
 - regenerate: `python code/evaluation/main.py`
 
 ## Failure and warning summary
 
-- WARN evidence/creative-inspection: 17 case(s)
 - WARN reasoning/analyzed: 8 case(s)
 - WARN decision/explain: 2 case(s)
 - WARN reasoning/proposed: 1 case(s)
@@ -171,9 +170,8 @@
 - plan: ad_97 in scope_213 $130
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided
 
-## case_86 — PASS (warnings)
+## case_86 — PASS
 - plan: ad_208 in scope_1106 $160
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_87 — PASS
@@ -289,14 +287,12 @@
 - plan: ad_114 in scope_381 $72
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_126 — PASS (warnings)
+## case_126 — PASS
 - plan: ad_199 in scope_1120 $145
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
-## case_127 — PASS (warnings)
+## case_127 — PASS
 - plan: ad_197 in scope_1122 $145
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_128 — PASS
@@ -579,9 +575,8 @@
 - plan: ad_82 in scope_781 $160
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_216 — PASS (warnings)
+## case_216 — PASS
 - plan: ad_195 in scope_1169 $160
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_217 — PASS
@@ -621,9 +616,8 @@
 - plan: ad_124 in scope_435 $77
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_228 — PASS (warnings)
+## case_228 — PASS
 - plan: ad_199 in scope_1174 $145
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_229 — PASS
@@ -686,18 +680,16 @@
 - plan: ad_33 in scope_449 $150
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_246 — PASS (warnings)
+## case_246 — PASS
 - plan: ad_207 in scope_1190 $125
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_247 — PASS
 - plan: ad_131 in scope_451 $53; ad_132 in scope_451 $67
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_249 — PASS (warnings)
+## case_249 — PASS
 - plan: ad_193 in scope_792 $130
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_250 — PASS
@@ -760,9 +752,8 @@
 - plan: ad_47 in scope_1194 $120
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided
 
-## case_268 — PASS (warnings)
+## case_268 — PASS
 - plan: ad_203 in scope_1196 $130
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_270 — PASS
@@ -1117,10 +1108,8 @@
 - plan: ad_175 in scope_215 $135
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided
 
-## case_379 — PASS (warnings)
+## case_379 — PASS
 - plan: ad_207 in scope_1268 $125
-- WARN reasoning/analyzed: ab-test_379 finding quotes numbers not found in arm records: [1533986461599660.0, 1594766782215046.0]
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_380 — PASS
@@ -1163,9 +1152,8 @@
 - plan: ad_118 in scope_529 $75
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_391 — PASS (warnings)
+## case_391 — PASS
 - plan: ad_220 in scope_1275 $160
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_392 — PASS
@@ -1176,9 +1164,8 @@
 - plan: ad_144 in scope_129 $120
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided
 
-## case_394 — PASS (warnings)
+## case_394 — PASS
 - plan: ad_193 in scope_896 $130
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_395 — PASS
@@ -1189,9 +1176,8 @@
 - plan: ad_46 in scope_898 $60; ad_47 in scope_899 $35
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_397 — PASS (warnings)
+## case_397 — PASS
 - plan: ad_208 in scope_1277 $160
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_398 — PASS
@@ -1324,9 +1310,8 @@
 - plan: ad_64 in scope_918 $140
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_435 — PASS (warnings)
+## case_435 — PASS
 - plan: ad_220 in scope_1289 $160
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_436 — PASS
@@ -1397,14 +1382,12 @@
 - plan: ad_215 in scope_1299 $155
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
-## case_455 — PASS (warnings)
+## case_455 — PASS
 - plan: ad_216 in scope_1301 $120
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
-## case_456 — PASS (warnings)
+## case_456 — PASS
 - plan: ad_195 in scope_1303 $160
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_457 — PASS
@@ -1849,7 +1832,7 @@
 
 ## case_588 — PASS (warnings)
 - plan: ad_219 in scope_1353 $125
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
+- WARN reasoning/analyzed: ab-test_588 finding quotes numbers not found in arm records: [1362780035846833.0, 3422506447952881.0]
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_589 — PASS
@@ -1989,9 +1972,8 @@
 - plan: ad_81 in scope_649 $160
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps
 
-## case_627 — PASS (warnings)
+## case_627 — PASS
 - plan: ad_203 in scope_1377 $130
-- WARN evidence/creative-inspection: trace does not show any image/frame being shown to the model
 - checked and passed: schema, evidence/scope: metrics cover exactly the eligible scopes, evidence/ids+cutoff, evidence/trace: retrieval log matches independent scope set, reasoning/metrics: primary+secondary equal independent recomputation, reasoning/creative: references verified against segments/copy, decision/budget reconciles, decision/eligibility, secondary limit, scope+ad+shared caps, decision/creative asked -> provided, decision/test asked -> proposed
 
 ## case_628 — PASS

@@ -373,6 +373,12 @@ def _video_frame(media_path: str, seconds: float):
     import shutil
     import subprocess
     exe = shutil.which("ffmpeg")
+    if not exe:
+        try:
+            import imageio_ffmpeg
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            return None
     p = DATASET / media_path
     if not exe or not p.exists():
         return None

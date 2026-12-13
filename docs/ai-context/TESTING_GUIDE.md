@@ -8,7 +8,7 @@
 |---|---:|---|
 | Test files under `code/` (`test_*.py` / `*_test.py`) | 0 | `Get-ChildItem -Recurse -Include test_*.py,*_test.py code` |
 | Non-empty lines in `code/main.py` | 915 | Python `splitlines()` over the file (Phase 1+2 core + Phase 3 CLI + refinalize/redo-fallbacks) |
-| Non-empty lines in `code/agent_layer.py` | 930 | same measurement (Phase 3 packet/LLM/verifier + multi-image creative + backfill) |
+| Non-empty lines in `code/agent_layer.py` | 936 | same measurement (Phase 3 packet/LLM/verifier + multi-image creative + frame fallback) |
 | Non-empty lines in `code/constraints.py` | 123 | same measurement (request-text constraints) |
 | Non-empty lines in `code/evaluation/independent_checks.py` | 47 | same measurement (independent evaluator checks) |
 | Non-empty lines in `code/test_feasibility.py` | 126 | same measurement (priced-test feasibility) |
