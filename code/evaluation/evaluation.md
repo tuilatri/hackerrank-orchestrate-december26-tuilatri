@@ -1,13 +1,13 @@
 # Evaluation — HackerRank Orchestrate Dec-26 scored run
 
-- generated_at: 2026-12-13T04:25:20Z
+- generated_at: 2026-12-13T06:12:25Z
 - output.csv: 500 scored requests; header exact: True
 - verdicts: 500/500 PASS, 0/500 FAIL
 - method: deterministic recomputation of metrics + solver from dataset/ (allocations locked to solver), budget/cap checks, evidence-registry subset check, comparison/creative shape checks, per-case trace cross-check
 - regenerate: `python code/evaluation/main.py`
 
 ## case_100 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_101 — PASS
@@ -23,7 +23,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_106 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_107 — PASS
@@ -91,7 +91,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_127 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_128 — PASS
@@ -103,7 +103,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_131 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_132 — PASS
@@ -123,7 +123,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_138 — PASS
-- allocations=2 unallocated=46.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=46.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_139 — PASS
@@ -143,7 +143,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_143 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_145 — PASS
@@ -187,7 +187,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_157 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_158 — PASS
@@ -195,7 +195,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_160 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_161 — PASS
@@ -211,7 +211,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_165 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_166 — PASS
@@ -303,7 +303,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_195 — PASS
-- allocations=2 unallocated=10.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=10.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_196 — PASS
@@ -311,7 +311,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_197 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_198 — PASS
@@ -335,7 +335,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_205 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_207 — PASS
@@ -351,7 +351,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_210 — PASS
-- allocations=1 unallocated=63.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=63.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_211 — PASS
@@ -399,7 +399,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_224 — PASS
-- allocations=2 unallocated=10.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=10.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_225 — PASS
@@ -415,11 +415,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_228 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_229 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_231 — PASS
@@ -439,11 +439,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_235 — PASS
-- allocations=1 unallocated=65.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=65.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_236 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_237 — PASS
@@ -467,7 +467,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_243 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_244 — PASS
@@ -479,7 +479,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_246 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_247 — PASS
@@ -487,7 +487,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_249 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_250 — PASS
@@ -523,7 +523,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_260 — PASS
-- allocations=1 unallocated=60.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=60.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_261 — PASS
@@ -531,7 +531,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_263 — PASS
-- allocations=1 unallocated=68.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=68.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_264 — PASS
@@ -591,7 +591,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_283 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_285 — PASS
@@ -623,7 +623,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_294 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_295 — PASS
@@ -707,7 +707,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_317 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_318 — PASS
@@ -723,11 +723,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_322 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_323 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_325 — PASS
@@ -735,7 +735,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_326 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_327 — PASS
@@ -763,7 +763,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_333 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_334 — PASS
@@ -839,11 +839,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_358 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_359 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_36 — PASS
@@ -871,7 +871,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_366 — PASS
-- allocations=1 unallocated=73.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=73.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_367 — PASS
@@ -879,7 +879,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_37 — PASS
-- allocations=2 unallocated=30.0 creative=0 comparisons=0 fallback=False
+- allocations=2 unallocated=30.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_370 — PASS
@@ -907,7 +907,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_377 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_378 — PASS
@@ -915,7 +915,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_379 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_38 — PASS
@@ -935,7 +935,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_384 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_385 — PASS
@@ -943,7 +943,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_386 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_387 — PASS
@@ -963,15 +963,15 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_391 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_392 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_393 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_394 — PASS
@@ -987,7 +987,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_397 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_398 — PASS
@@ -1015,7 +1015,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_406 — PASS
-- allocations=1 unallocated=73.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=73.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_407 — PASS
@@ -1059,7 +1059,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_417 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_418 — PASS
@@ -1115,11 +1115,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_432 — PASS
-- allocations=1 unallocated=68.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=68.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_433 — PASS
-- allocations=1 unallocated=30.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=30.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_434 — PASS
@@ -1127,7 +1127,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_435 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_436 — PASS
@@ -1187,7 +1187,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_451 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_452 — PASS
@@ -1203,15 +1203,15 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_455 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_456 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_457 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_458 — PASS
@@ -1307,7 +1307,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_481 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_482 — PASS
@@ -1355,11 +1355,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_494 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_495 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_497 — PASS
@@ -1419,7 +1419,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_515 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_516 — PASS
@@ -1439,7 +1439,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_52 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_520 — PASS
@@ -1455,11 +1455,11 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_523 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_525 — PASS
-- allocations=1 unallocated=70.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=70.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_526 — PASS
@@ -1547,7 +1547,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_55 — PASS
-- allocations=1 unallocated=60.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=60.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_550 — PASS
@@ -1555,7 +1555,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_551 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_552 — PASS
@@ -1587,7 +1587,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_561 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_562 — PASS
@@ -1619,7 +1619,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_571 — PASS
-- allocations=1 unallocated=68.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=68.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_572 — PASS
@@ -1679,7 +1679,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_586 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_587 — PASS
@@ -1687,7 +1687,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_588 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_589 — PASS
@@ -1699,7 +1699,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_590 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_591 — PASS
@@ -1715,7 +1715,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_595 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_596 — PASS
@@ -1735,7 +1735,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_60 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=0 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_600 — PASS
@@ -1847,7 +1847,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_628 — PASS
-- allocations=2 unallocated=10.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=10.0 creative=1 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_629 — PASS
@@ -1855,7 +1855,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_63 — PASS
-- allocations=2 unallocated=0.0 creative=0 comparisons=1 fallback=False
+- allocations=2 unallocated=0.0 creative=0 comparisons=0 fallback=True
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_631 — PASS
@@ -1923,7 +1923,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_72 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=0.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_73 — PASS
@@ -1963,7 +1963,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_83 — PASS
-- allocations=1 unallocated=78.0 creative=0 comparisons=0 fallback=False
+- allocations=1 unallocated=78.0 creative=0 comparisons=1 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_85 — PASS
@@ -1971,7 +1971,7 @@
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_86 — PASS
-- allocations=1 unallocated=0.0 creative=0 comparisons=2 fallback=False
+- allocations=1 unallocated=0.0 creative=1 comparisons=2 fallback=False
 - checks: schema, solver-recomputation, metrics, budget, caps, evidence registry, comparisons, creative, rationale, trace — all pass
 
 ## case_87 — PASS

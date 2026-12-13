@@ -305,7 +305,10 @@ NARRATIVE_SYSTEM = (
     "\"decision_rule\": \"Switch if ...\"}. "
     "arms/varied/held_fixed MUST be lists of strings, never objects. "
     "If the question asks whether a test can be priced or can settle by a date, "
-    "comparisons MUST contain one proposed entry for it, even when no completed test exists."
+    "comparisons MUST contain one proposed entry for it, even when no completed test exists. "
+    "If the question explicitly asks about creative, image, video, opening, copy or CTA, "
+    "include at least one grounded creative_recommendation, unless the packet shows no "
+    "usable creative evidence at all."
 )
 
 
@@ -329,9 +332,45 @@ def _image_part(case: dict, packet: dict):
     return None
 
 
+def _segment_bounds_by_ad(packet: dict):
+    """Merged segment intervals (seconds) per ad_id for packet deliveries, or None."""
+    seg_deliveries = sorted({s["delivery_id"] for s in packet.get("video_segments_visible") or []})
+    if not seg_deliveries:
+        return None
+    try:
+        con = _con("delivery_report.sqlite")
+        try:
+            ph = ",".join("?" * len(seg_deliveries))
+            rows = con.execute(
+                f"SELECT delivery_id,ad_id FROM delivery_report WHERE delivery_id IN ({ph})", seg_deliveries
+            ).fetchall()
+        finally:
+            con.close()
+    except Exception:
+        return None
+    by_delivery = {r["delivery_id"]: r["ad_id"] for r in rows}
+    per_ad: dict[str, list] = {}
+    for s in packet["video_segments_visible"]:
+        ad = by_delivery.get(s["delivery_id"])
+        if ad:
+            per_ad.setdefault(ad, []).append((s["segment_start_ms"] / 1000.0, s["segment_end_ms"] / 1000.0))
+    merged_by_ad = {}
+    for ad, ivs in per_ad.items():
+        ivs.sort()
+        merged = []
+        for a, b in ivs:
+            if merged and a <= merged[-1][1] + 0.35:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+            else:
+                merged.append((a, b))
+        merged_by_ad[ad] = merged
+    return merged_by_ad
+
+
 def verify_narrative(obj: dict, packet: dict, case: dict) -> dict:
     """Validate model narrative; drop invalid items, never alter numbers."""
     registry = packet["evidence_registry"]
+    seg_by_ad_bounds = _segment_bounds_by_ad(packet)
     ads = packet["candidate_ads"]
     segments = packet["video_segments_visible"]
     seg_text = " ".join(
@@ -368,7 +407,17 @@ def verify_narrative(obj: dict, packet: dict, case: dict) -> dict:
         ref = item.get("reference")
         if ref:
             ref_s = str(ref)
-            if ref_s not in seg_text and ref_s not in copies and not any(
+            ts = re.findall(r"(\d+):(\d+(?:\.\d+)?)", ref_s)
+            if len(ts) >= 2 and seg_by_ad_bounds is not None:
+                def _sec(mm_ss):
+                    return int(mm_ss[0]) * 60 + float(mm_ss[1])
+                w0, w1 = _sec(ts[0]), _sec(ts[1])
+                merged = seg_by_ad_bounds.get(ad_id) or []
+                covered = any(a - 0.35 <= w0 and w1 <= b + 0.35 for a, b in merged)
+                in_copy = any(ref_s in (a.get("ad_copy") or "") for a in ads.values())
+                if not covered and not in_copy:
+                    continue
+            elif ref_s not in seg_text and ref_s not in copies and not any(
                 ref_s in (a.get("ad_copy") or "") for a in ads.values()
             ):
                 # lenient timestamp check: accept if mm:ss digits appear in pack text
@@ -579,6 +628,159 @@ def signed_reasons(limits_con, scope_ids, as_of) -> list:
         if "signed" in low and "not approved" not in low and "provisional" not in low:
             out.append(reason)
     return out
+
+
+def slot_reasons(limits_con, scope_ids, as_of) -> list:
+    """Latest eligible slot-inventory reasons per (scope, ad) at cutoff.
+
+    Unlike signed_reasons, rows need not contain the word Signed (slot
+    inventories are stated as population rules). Traps stay excluded:
+    Provisional quotes, "too late" roster refreshes, not-approved rows.
+    """
+    if not scope_ids:
+        return []
+    ph = ",".join("?" * len(scope_ids))
+    rows = limits_con.execute(
+        "SELECT scope_id,ad_id,reason,effective_on,limit_id FROM ad_limits"
+        f" WHERE scope_id IN ({ph}) AND effective_on<=?"
+        " ORDER BY effective_on DESC, limit_id DESC",
+        (*scope_ids, as_of),
+    ).fetchall()
+    seen, out = set(), []
+    for r in rows:
+        key = (r["scope_id"], r["ad_id"])
+        if key in seen:
+            continue
+        seen.add(key)
+        reason = r["reason"] or ""
+        low = reason.lower()
+        if any(x in low for x in ("provisional", "too late", "not approved", "had not been deduplicated")):
+            continue
+        if "per arm" in low and ("slot" in low or "costs $" in low):
+            out.append(reason)
+    return out
+
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july",
+     "august", "september", "october", "november", "december"], start=1)}
+_WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+
+def _question_deadline(question: str, as_of: str):
+    """Result deadline stated in the question (not decision_deadline)."""
+    import datetime as _dt
+    m = re.search(
+        r"(?:by|before|readout|result|settled?|settlement)[^.]{0,40}?"
+        r"(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})",
+        question or "", re.I,
+    ) or re.search(
+        r"(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})[^.]{0,30}(?:readout|review|deadline|result)",
+        question or "", re.I,
+    )
+    if not m:
+        return None
+    year = int(str(as_of)[:4]) if as_of else 2026
+    try:
+        return _dt.date(year, _MONTHS[m.group(1).lower()], int(m.group(2)))
+    except ValueError:
+        return None
+
+
+def evaluate_slots(reason_texts, question: str, unallocated, as_of: str):
+    """Parse Standard/Accelerated slot inventories; return chosen-slot dict or None.
+
+    Deterministic: start date + ceil(needed/per_day) delivery days + review
+    days (start is day zero). Feasible = enough available, fits deadline,
+    fits remaining budget. Chooses the largest feasible slot by needed size.
+    """
+    import datetime as _dt
+    import math as _math
+
+    text = " ".join(reason_texts or [])
+    if not text:
+        return None
+    m_start = re.search(r"[Ss]tart (?:on )?([A-Za-z]+)\s+(\d{1,2})", text)
+    if not m_start or m_start.group(1).lower() not in _MONTHS:
+        return None
+    year = int(str(as_of)[:4]) if as_of else 2026
+    try:
+        start = _dt.date(year, _MONTHS[m_start.group(1).lower()], int(m_start.group(2)))
+    except ValueError:
+        return None
+    m_rev = re.search(r"allow (\w+) more days after delivery", text, re.I) or re.search(
+        r"allow (\w+) days after delivery", text, re.I)
+    review = None
+    if m_rev:
+        tok = m_rev.group(1).lower()
+        review = _WORD_NUM.get(tok) or (int(tok) if tok.isdigit() else None)
+    deadline = _question_deadline(question, as_of)
+
+    slots = []
+    starts = [(m.start(), m.group(1)) for m in re.finditer(r"(Standard|Accelerated) costs \$", text)]
+    for i, (pos, name) in enumerate(starts):
+        chunk = text[pos:starts[i + 1][0] if i + 1 < len(starts) else len(text)]
+        mc = re.search(r"costs \$(\d+(?:\.\d+)?) total", chunk)
+        mn = re.search(r"needs (\d+)", chunk)
+        ma = re.search(r"has (\d+)", chunk)
+        mp = re.search(r"(\d+) per arm per day", chunk)
+        if not (mc and mn and ma and mp):
+            continue
+        cost, needed, avail, per_day = float(mc.group(1)), int(mn.group(1)), int(ma.group(1)), int(mp.group(1))
+        if review is None or not per_day:
+            continue
+        delivery_days = _math.ceil(needed / per_day)
+        result = start + _dt.timedelta(days=delivery_days + review)
+        slots.append({
+            "slot_name": name,
+            "estimated_cost_usd": int(cost) if cost == int(cost) else round(cost, 2),
+            "needed_per_arm": needed,
+            "available_per_arm": avail,
+            "per_day": per_day,
+            "delivery_days": delivery_days,
+            "review_days": review,
+            "start_date": start.isoformat(),
+            "result_date": result.isoformat(),
+            "sample_ok": avail >= needed,
+            "fits_budget": cost <= float(unallocated) + 1e-9,
+            "fits_deadline": (result <= deadline) if deadline else None,
+        })
+    if not slots:
+        return None
+
+    def _feasible(s):
+        return s["sample_ok"] and s["fits_budget"] and s["fits_deadline"] is not False
+
+    feasible = [s for s in slots if _feasible(s)]
+    pool = feasible or slots
+    chosen = sorted(pool, key=lambda s: (-(s["needed_per_arm"] if _feasible(s) else 0), s["estimated_cost_usd"]))[0] if feasible \
+        else sorted(slots, key=lambda s: (s["fits_budget"], s["sample_ok"], s["needed_per_arm"]), reverse=True)[0]
+    return {"chosen": chosen, "slots": slots, "feasible_exists": bool(feasible)}
+
+
+def apply_slot_fields(comparisons: list, slot_eval: dict, unallocated) -> int:
+    """Inject chosen-slot feasibility fields into proposed comparisons."""
+    if not slot_eval:
+        return 0
+    ch = slot_eval["chosen"]
+    done = 0
+    for c in comparisons or []:
+        if c.get("status") != "proposed":
+            continue
+        c["estimated_cost_usd"] = ch["estimated_cost_usd"]
+        c["available_for_test_usd"] = int(float(unallocated)) if float(unallocated) == int(float(unallocated)) else round(float(unallocated), 2)
+        c["fits_budget"] = bool(ch["fits_budget"])
+        c["sample_per_arm"] = ch["needed_per_arm"]
+        c["available_per_arm"] = ch["available_per_arm"]
+        c["start_date"] = ch["start_date"]
+        c["delivery_days"] = ch["delivery_days"]
+        c["review_days"] = ch["review_days"]
+        c["result_date"] = ch["result_date"]
+        c["slot_name"] = ch["slot_name"]
+        if ch["fits_deadline"] is not None:
+            c["fits_deadline"] = bool(ch["fits_deadline"])
+        done += 1
+    return done
 
 
 def apply_priced_fields(comparisons: list, question: str, unallocated, reason_texts=None) -> int:

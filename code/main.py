@@ -623,35 +623,66 @@ def run_case(case: dict, cons: dict, client=None, use_llm: bool = True):
     solved = solve_case(case, metrics, cons)
     narrative = None
     if use_llm and client is not None:
+        scope_ids = sorted({m["scope"]["scope_id"] for m in metrics})
+        slot_eval = None
+        terms = None
         try:
             packet = agent_layer.build_packet(case, metrics, solved, cons)
+            # Feasibility BEFORE narrative: rationale must see the same cost/date
+            # fields that code will inject, so text and structure cannot contradict.
+            slot_eval = agent_layer.evaluate_slots(
+                agent_layer.slot_reasons(cons["limits"], scope_ids, case["as_of"]),
+                case.get("question") or "", solved["unallocated_budget_usd"], case["as_of"],
+            )
+            timed_signed = [
+                t for t in agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"])
+                if "arm" in t.lower()
+            ]
+            if slot_eval:
+                packet["test_feasibility_hint"] = slot_eval
+            elif timed_signed:
+                try:
+                    terms = test_feasibility.extract_test_terms(
+                        client, timed_signed, case.get("question") or "", case["as_of"]
+                    )
+                    if terms:
+                        hint = {
+                            k: (v.isoformat() if hasattr(v, "isoformat") else v)
+                            for k, v in terms.items()
+                        }
+                        timeline = test_feasibility.compute_timeline(terms)
+                        if timeline:
+                            days, result = timeline
+                            hint["delivery_days"] = days
+                            hint["result_date"] = result.isoformat()
+                            deadline = terms.get("result_deadline")
+                            if deadline:
+                                hint["fits_deadline"] = result <= deadline
+                        packet["test_feasibility_hint"] = hint
+                except Exception:
+                    terms = None
             narrative = agent_layer.enrich_case(client, case, packet)
         except Exception:
             narrative = None
             fallback = True
-    if narrative:
-        scope_ids = sorted({m["scope"]["scope_id"] for m in metrics})
-        agent_layer.apply_priced_fields(
-            narrative.get("comparisons") or [], case.get("question") or "",
-            solved["unallocated_budget_usd"],
-            reason_texts=agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"]),
-        )
-        timed = [
-            t for t in agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"])
-            if "arm" in t.lower()
-        ]
-        if timed and client is not None and any(
-            c.get("status") == "proposed" for c in (narrative.get("comparisons") or [])
-        ):
-            try:
-                terms = test_feasibility.extract_test_terms(
-                    client, timed, case.get("question") or "", case["as_of"]
+        if narrative:
+            agent_layer.apply_priced_fields(
+                narrative.get("comparisons") or [], case.get("question") or "",
+                solved["unallocated_budget_usd"],
+                reason_texts=(
+                    agent_layer.signed_reasons(cons["limits"], scope_ids, case["as_of"])
+                    + agent_layer.slot_reasons(cons["limits"], scope_ids, case["as_of"])
+                ),
+            )
+            # Recompute slot choice deterministically (already computed pre-narrative).
+            if slot_eval:
+                agent_layer.apply_slot_fields(
+                    narrative.get("comparisons") or [], slot_eval, solved["unallocated_budget_usd"]
                 )
+            elif terms:
                 test_feasibility.apply_feasibility(
                     narrative["comparisons"], terms, solved["unallocated_budget_usd"]
                 )
-            except Exception:
-                pass
     row = build_row(case, metrics, solved, narrative)
     trace = {
         "case_id": case["case_id"],

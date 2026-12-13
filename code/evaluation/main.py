@@ -304,6 +304,22 @@ def evaluate() -> int:
                     ):
                         fails.append("priced test but proposed comparison lacks cost fields")
                         break
+            # fits_deadline arithmetic must be internally consistent when present.
+            for c in parsed["comparisons_json"]:
+                if c.get("status") == "proposed" and "fits_deadline" in c:
+                    try:
+                        import datetime as _dt
+                        result = _dt.date.fromisoformat(str(c["result_date"])[:10])
+                        start = _dt.date.fromisoformat(str(c["start_date"])[:10])
+                        expect = start + _dt.timedelta(days=int(c["delivery_days"]) + int(c["review_days"]))
+                        if result != expect or bool(c["fits_deadline"]) != (
+                            result <= agent_layer._question_deadline(case.get("question") or "", case["as_of"])
+                            if agent_layer._question_deadline(case.get("question") or "", case["as_of"]) else False
+                        ):
+                            fails.append("fits_deadline/result_date arithmetic inconsistent")
+                    except Exception:
+                        fails.append("fits_deadline present but timing fields unreadable")
+                    break
             if not (row.get("rationale") or "").strip():
                 fails.append("rationale empty")
             if trace is not None:
